@@ -1,0 +1,18 @@
+venv/
+.venv/
+**/venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.env
+**/.env
+!**/.env.example
+*.db
+uploads/
+**/uploads/*
+!**/uploads/.gitkeep
+
+# Original competition archive - curated copies live in docs/history/
+Robo S'Eye or Scope/

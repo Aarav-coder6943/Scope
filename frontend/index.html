@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="Scope — AI career discovery and study tools for students. Discover, develop, succeed.">
+<title>Scope — Find Your Future</title>
+<!-- Fonts vendored locally (assets/fonts/) so the Pi kiosk works offline. -->
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- SIDEBAR (>=1024px) -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">S</div>
+    <div>
+      <div class="brand-name">Scope</div>
+      <div class="brand-tag">Find your future</div>
+    </div>
+  </div>
+
+  <nav class="side-nav" aria-label="Main">
+    <button class="nav-item active" data-page="home"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="label">Home</span></button>
+    <button class="nav-item" data-page="study"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span class="label">Study</span></button>
+    <button class="nav-item" data-page="chat"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span><span class="label">Chat</span></button>
+    <button class="nav-item" data-page="exams"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span class="label">Exams</span></button>
+    <button class="nav-item" data-page="more"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></span><span class="label">More</span></button>
+  </nav>
+
+  <div class="side-block">
+    <span class="label">How Scope works</span>
+    <ol class="fw-mini">
+      <li><span class="fw-mini-num">01</span> Discover your strengths</li>
+      <li><span class="fw-mini-num">02</span> Develop skills daily</li>
+      <li><span class="fw-mini-num">03</span> Succeed with a plan</li>
+    </ol>
+  </div>
+
+  <p class="side-foot">Your data stays on this device. We respect your privacy.</p>
+</aside>
+
+<div class="app-main">
+
+<!-- BOTTOM NAV (<1024px) -->
+<nav class="nav-bar" id="navBar" aria-label="Main">
+  <button class="nav-item active" data-page="home"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="label">Home</span></button>
+  <button class="nav-item" data-page="study"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span class="label">Study</span></button>
+  <button class="nav-item" data-page="chat"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span><span class="label">Chat</span></button>
+  <button class="nav-item" data-page="exams"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span class="label">Exams</span></button>
+  <button class="nav-item" data-page="more"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></span><span class="label">More</span></button>
+</nav>
+
+<!-- SPLASH -->
+<div id="page-splash" class="page active">
+  <div class="splash">
+    <div class="splash-mark">S</div>
+    <div>
+      <div class="splash-title">Scope</div>
+      <div class="splash-tag">Discover · Develop · Succeed</div>
+    </div>
+    <div class="splash-dots"><span></span><span></span><span></span></div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="page-login" class="page">
+  <div class="auth-wrap">
+    <div class="auth-card fade-up">
+      <div class="auth-head">
+        <div class="tile tile--xl tile--pine">S</div>
+        <h1>Welcome to Scope</h1>
+        <p class="auth-sub">Let's find your future together</p>
+      </div>
+      <div class="stack">
+        <div class="field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input id="loginName" type="text" placeholder="Your Name" required>
+        </div>
+        <div class="field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+          <select id="loginClass" required>
+            <option value="">Select Class</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option>
+            <option value="11">Class 11</option><option value="12">Class 12</option>
+          </select>
+        </div>
+        <div class="field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <input id="loginLocation" type="text" placeholder="City / Location" required>
+        </div>
+        <div class="field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <select id="loginCurriculum">
+            <option value="cbse">CBSE</option><option value="icse">ICSE</option><option value="igcse">IGCSE</option><option value="state_board">State Board</option><option value="other">Other</option>
+          </select>
+        </div>
+        <div class="auth-actions">
+          <button onclick="handleLogin()" class="btn-primary">Start Your Journey →</button>
+          <button onclick="demoLogin()" class="btn-ghost">Quick Demo — <span class="demo-cta">Aarav, Class 10</span></button>
+        </div>
+      </div>
+      <p class="privacy-note">Your data stays on your device. We respect your privacy.</p>
+    </div>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="page-home" class="page">
+  <div class="page-inner">
+    <div id="homeHeader" class="card p-5"></div>
+
+    <!-- DISCOVER → DEVELOP → SUCCEED -->
+    <section class="card fw-band" aria-label="How Scope works">
+      <span class="label">Your path through Scope</span>
+      <ol class="fw-steps">
+        <li class="fw-step" data-step="discover">
+          <span class="fw-num">01 — Discover</span>
+          <h4>Know your strengths</h4>
+          <p>Take the psychometric test and explore what fits your personality.</p>
+          <div class="fw-tools">
+            <button class="tool-chip" onclick="navigate('psychometric-test')">Psychometric Test</button>
+            <button class="tool-chip" onclick="navigate('chat')">Ask the Tutor</button>
+          </div>
+        </li>
+        <li class="fw-step" data-step="develop">
+          <span class="fw-num">02 — Develop</span>
+          <h4>Build skills daily</h4>
+          <p>Scan, summarise, play and practise — small sessions that add up.</p>
+          <div class="fw-tools">
+            <button class="tool-chip" onclick="navigate('study')">Study Tools</button>
+            <button class="tool-chip" onclick="navigate('missions')">Missions</button>
+          </div>
+        </li>
+        <li class="fw-step" data-step="succeed">
+          <span class="fw-num">03 — Succeed</span>
+          <h4>Plan your next step</h4>
+          <p>Turn progress into exam strategy, streams and long-term goals.</p>
+          <div class="fw-tools">
+            <button class="tool-chip" onclick="navigate('exam-prep')">Exam Prep</button>
+            <button class="tool-chip" onclick="navigate('profile-builder')">Profile Builder</button>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <div class="grid-2" id="homeQuickActions"></div>
+    <section>
+      <span class="label">All features</span>
+      <div class="grid-2 mt-2" id="homeAllCards"></div>
+    </section>
+    <div id="homeTip" class="card p-4"></div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="page-chat" class="page">
+  <div class="page-inner">
+    <div class="page-header"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div><h1>AI Chat</h1></div>
+    <div class="card p-3 chat-modes" id="chatModes"></div>
+    <div id="chatMessages" class="chat-thread"></div>
+    <div id="chatInputBar" class="chat-bar">
+      <div class="chat-form">
+        <input id="chatInput" placeholder="Ask anything about science, careers, or studies..." onkeydown="if(event.key=='Enter')sendChat()">
+        <button onclick="sendChat()" class="send-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STUDY -->
+<div id="page-study" class="page">
+  <div class="page-inner">
+    <div class="page-header"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><h1>Study Tools</h1></div>
+    <p class="page-lead">Five principles, eleven tools. Each group is a way of learning that works — pick the one that fits what you're doing right now.</p>
+    <div id="studyTools" class="stack"></div>
+  </div>
+</div>
+
+<!-- EXAMS -->
+<div id="page-exams" class="page">
+  <div class="page-inner">
+    <div class="page-header"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div><h1>Exam Prep</h1></div>
+    <p class="page-lead">Prepare with purpose: test yourself, know your profile, and read what others have learned.</p>
+    <div id="examsTools" class="stack"></div>
+  </div>
+</div>
+
+<!-- MORE -->
+<div id="page-more" class="page">
+  <div class="page-inner">
+    <div class="page-header"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></div><h1>All Tools</h1></div>
+    <div class="grid-2" id="moreTools"></div>
+  </div>
+</div>
+
+<!-- SCAN TEXTBOOK -->
+<div id="page-scan-textbook" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('study')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Scan Textbook</h1></div>
+    <div class="upload-zone" id="scanTbArea" onclick="document.getElementById('scanTbInput').click()">
+      <div class="tile tile--lg tile--pine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></div>
+      <p class="upload-hint">Upload or capture a textbook page</p>
+      <p class="upload-meta">Supports: JPG, PNG</p>
+      <input id="scanTbInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanTextbook(this.files[0]);this.value=''">
+    </div>
+    <div id="scanTbResult"></div>
+  </div>
+</div>
+
+<!-- SCAN OBJECT -->
+<div id="page-scan-object" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('study')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Science of Objects</h1></div>
+    <div class="field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="objInput" placeholder="Enter object (e.g. smartphone, leaf, bicycle)" onkeydown="if(event.key=='Enter')analyzeObject()">
+    </div>
+    <button onclick="analyzeObject()" class="btn-primary">Analyze Object</button>
+    <div id="objResult"></div>
+  </div>
+</div>
+
+<!-- CHAPTER SUMMARY -->
+<div id="page-chapter-summary" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('study')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Chapter Summary</h1></div>
+    <div class="upload-zone" onclick="document.getElementById('chSummaryInput').click()">
+      <div class="tile tile--lg tile--ink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></div>
+      <p class="upload-hint">Upload a chapter image for full analysis</p>
+      <p class="upload-meta">Get concepts, definitions, formulas &amp; exam questions</p>
+      <input id="chSummaryInput" type="file" accept="image/*" class="hidden" onchange="analyzeChapter(this.files[0]);this.value=''">
+    </div>
+    <div id="chSummaryResult"></div>
+  </div>
+</div>
+
+<!-- CLASS SUMMARY -->
+<div id="page-class-summary" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('study')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Class Summary</h1></div>
+    <div class="card p-3"><textarea id="classSummaryText" class="textarea" placeholder="Paste your class notes or lecture text here..."></textarea></div>
+    <div class="grid-2">
+      <button id="classRecordBtn" onclick="toggleClassRecording()" class="btn-rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><span id="classRecordLabel">Record Lecture</span></button>
+      <button onclick="document.getElementById('classAudioInput').click()" class="btn-rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>Upload Audio</button>
+    </div>
+    <div id="recStatus"></div>
+    <input id="classAudioInput" type="file" accept="audio/*,video/*" class="hidden" onchange="uploadClassFile(this.files[0]);this.value=''">
+    <button onclick="generateClassSummary()" id="classGenerateBtn" class="btn-primary">Generate Summary</button>
+    <div id="classSummaryResult"></div>
+  </div>
+</div>
+
+<!-- STORY -->
+<div id="page-story" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('study')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Story Mode</h1></div>
+    <div class="field"><input id="storyConcept" placeholder="Concept (e.g. Gravity, Photosynthesis)" value="Gravity"></div>
+    <button onclick="generateStory()" class="btn-primary">Generate Story</button>
+    <div id="storyResult"></div>
+  </div>
+</div>
+
+<!-- MISSIONS -->
+<div id="page-missions" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('study')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Missions</h1></div>
+    <p class="page-lead">Real-world exploration: notice something, record what you find, and get it reviewed.</p>
+    <button onclick="generateMission()" class="btn-primary">Generate New Mission</button>
+    <div id="missionsList" class="stack"></div>
+  </div>
+</div>
+
+<!-- GAMES -->
+<div id="page-games" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('study')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Games</h1></div>
+    <div class="field"><input id="gameConcept" placeholder="Concept" value="General Science"></div>
+    <button onclick="generateGame()" class="btn-primary">Generate Challenge</button>
+    <div id="gameResult"></div>
+  </div>
+</div>
+
+<!-- TRANSLATION -->
+<div id="page-translation" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('study')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Translation</h1></div>
+    <div class="card p-3"><textarea id="translateText" class="textarea" placeholder="Text to translate..."></textarea></div>
+    <div class="field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+      <select id="translateLang">
+        <option value="hindi">Hindi</option><option value="punjabi">Punjabi</option><option value="english">English</option>
+      </select>
+    </div>
+    <button onclick="translateText()" class="btn-primary">Translate</button>
+    <div id="translateResult"></div>
+  </div>
+</div>
+
+<!-- ENGLISH -->
+<div id="page-english" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('study')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>English Learning</h1></div>
+    <div class="card p-3"><textarea id="englishText" class="textarea" placeholder="Enter text to learn from..."></textarea></div>
+    <div class="row row-wrap" id="englishModes">
+      <button class="mode-pill active" data-mode="explain" onclick="setEnglishMode('explain',this)">Explain</button>
+      <button class="mode-pill" data-mode="simplify" onclick="setEnglishMode('simplify',this)">Simplify</button>
+      <button class="mode-pill" data-mode="vocabulary" onclick="setEnglishMode('vocabulary',this)">Vocabulary</button>
+      <button class="mode-pill" data-mode="practice" onclick="setEnglishMode('practice',this)">Practice</button>
+      <button class="mode-pill" data-mode="pronunciation" onclick="setEnglishMode('pronunciation',this)">Pronunciation</button>
+    </div>
+    <button onclick="englishHelp()" class="btn-primary">Get Help</button>
+    <div id="englishResult"></div>
+  </div>
+</div>
+
+<!-- PSYCHOMETRIC -->
+<div id="page-psychometric-test" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('exams')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Psychometric Assessment</h1></div>
+    <div id="psychometricContent" class="stack"></div>
+  </div>
+</div>
+
+<!-- STUDY PLANS -->
+<div id="page-study-plans" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('study')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Study Plans</h1></div>
+    <p class="page-lead">AI-built daily &amp; weekly schedules from your class, curriculum and goal.</p>
+    <div class="field"><input id="studyPlanGoal" placeholder="Your goal (e.g. Score 85% in Science finals)"></div>
+    <div class="field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <select id="studyPlanHours"><option value="1">1 hour / day</option><option value="2" selected>2 hours / day</option><option value="3">3 hours / day</option><option value="4">4 hours / day</option><option value="6">6 hours / day</option></select>
+    </div>
+    <button onclick="generateStudyPlan()" id="studyPlanBtn" class="btn-primary">Build My Plan</button>
+    <div id="studyPlanResult"></div>
+    <section>
+      <span class="label">Saved plans</span>
+      <div id="studyPlansContent" class="stack mt-2"></div>
+    </section>
+  </div>
+</div>
+
+<!-- HOMEWORK HELP -->
+<div id="page-homework-help" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('study')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Homework Help</h1></div>
+    <div class="card p-3"><textarea id="hwText" class="textarea tall" placeholder="Paste your homework question here..."></textarea></div>
+    <button onclick="askHomeworkHelp()" class="btn-primary">Get Help</button>
+    <div id="hwResult"></div>
+  </div>
+</div>
+
+<!-- EXAM PREP -->
+<div id="page-exam-prep" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('exams')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Exam Preparation</h1></div>
+    <div class="card p-5">
+      <p class="text-sm dim mb-4">Use the AI Chat to ask exam-related questions, get practice problems, and revise concepts.</p>
+      <div class="stack-sm" id="examPrepActions"></div>
+    </div>
+    <div id="examPrepResult"></div>
+  </div>
+</div>
+
+<!-- RESOURCES -->
+<div id="page-resources" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('exams')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Knowledge Hub</h1></div>
+    <p class="page-lead">Career guidance articles and study wisdom across all streams.</p>
+    <div id="resourceArticle"></div>
+    <div id="resourcesContent" class="stack"></div>
+  </div>
+</div>
+
+<!-- PROFILE BUILDER -->
+<div id="page-profile-builder" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('exams')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Profile Builder</h1></div>
+    <p class="page-lead">Get competition, entrance-exam and university recommendations built from YOUR profile.</p>
+    <div class="field"><input id="profileInterests" placeholder="Interests (comma separated, e.g. robotics, biology, drawing)"></div>
+    <div class="field"><input id="profileGoals" placeholder="Goals (comma separated, e.g. engineering, NID design, civil services)"></div>
+    <label class="check-row">
+      <input type="checkbox" id="profileUsePsych" checked>
+      <span><span class="check-text">Use my psychometric test result</span><br><span class="check-sub">(take the test in Exams first for better matches)</span></span>
+    </label>
+    <button onclick="buildProfile()" id="profileBtn" class="btn-primary">Build Recommendations</button>
+    <div id="profileResult"></div>
+    <div id="profileContent" class="stack"></div>
+  </div>
+</div>
+
+<!-- WELLNESS -->
+<div id="page-wellness" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('more')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Wellness</h1></div>
+    <div class="grid-2-lg">
+      <div class="card p-5">
+        <div class="row mb-3" style="justify-content:space-between">
+          <h3>Breathing exercise</h3>
+          <button id="breathBtn" onclick="toggleBreathing()" class="btn-primary" style="width:auto;padding:8px 18px;font-size:13px">Start</button>
+        </div>
+        <div class="row loose row-top">
+          <div id="breathCircle" class="breath-circle"></div>
+          <div class="grow">
+            <p id="breathPhase" class="text-sm strong">Ready when you are</p>
+            <p id="breathCycles" class="text-xs muted mt-1">0 cycles complete</p>
+            <div id="breathSteps" class="breath-steps mt-2"></div>
+          </div>
+        </div>
+        <p id="breathNote" class="text-xs muted mt-3"></p>
+      </div>
+
+      <div class="card p-5 stack-sm">
+        <h3>Daily affirmation</h3>
+        <p id="affirmationText" class="affirm-text">Loading&hellip;</p>
+        <div class="row mt-3">
+          <button onclick="refreshAffirmation()" class="btn-primary" style="width:auto;padding:9px 16px;font-size:13px">New affirmation</button>
+          <span id="affirmationSource" class="text-xs muted"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-5">
+      <h3 class="mb-3">Stress relief tips</h3>
+      <div id="wellnessTips" class="stack-sm"><div class="spinner my-4"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PARENT REPORTS -->
+<div id="page-parent-reports" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('more')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Parent Reports</h1></div>
+    <div class="card p-5">
+      <p class="text-sm dim mb-4">A plain-language progress report built only from activity actually recorded in the app &mdash; what your child studied, what they completed, and one concrete suggestion for home.</p>
+      <div class="row">
+        <button id="parentReportBtn" onclick="generateParentReport()" class="btn-primary" style="width:auto;padding:11px 20px">Generate report</button>
+        <span class="text-xs muted">Takes a few seconds.</span>
+      </div>
+      <div id="parentReportResult" class="mt-4"><p class="text-xs muted">No report generated yet.</p></div>
+    </div>
+    <div class="card p-5">
+      <h3 class="mb-3">Saved report</h3>
+      <div id="parentReportList"><div class="spinner my-4"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TEACHER DASHBOARD -->
+<div id="page-teacher-dashboard" class="page">
+  <div class="page-inner">
+    <div class="page-header"><button class="back-btn" onclick="navigate('more')" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1>Teacher Dashboard</h1></div>
+    <p class="page-lead">Live aggregates computed from real activity recorded on this device. No names, no invented numbers.</p>
+    <div id="teacherContent"><div class="spinner my-6"></div></div>
+  </div>
+</div>
+
+</div><!-- /app-main -->
+
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+.git
+.gitignore
+venv
+.venv
+**/venv
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+backend/.env
+backend/tests
+backend/uploads
+backend/*.db
+Start Scope.bat
+railway.json
+render.yaml
+Procfile
