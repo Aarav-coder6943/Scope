@@ -351,7 +351,153 @@ async function loadChatHistory(){
   }catch(e){/* non-fatal: chat still usable */}
 }
 
+// ============ CAMERA CAPTURE (browser getUserMedia) ============
+// Works entirely in the browser: the cloud never needs to reach device
+// hardware. Requires a secure context (HTTPS or localhost) — the error
+// messages below say so honestly and point at the upload fallback.
+let camStream=null, camShotBlob=null, camShotUrl=null, camTarget=null, camDeviceId=null;
+const CAM_HANDLERS={'scan-textbook':f=>scanTextbook(f),'chapter-summary':f=>analyzeChapter(f)};
+
+function openCamera(target){
+  camTarget=target;
+  document.getElementById('camCaptureBtn').disabled=false;
+  document.getElementById('camError').classList.add('hidden');
+  document.getElementById('camShot').classList.add('hidden');
+  document.getElementById('camVideo').classList.remove('hidden');
+  document.getElementById('camLoading').classList.remove('hidden');
+  document.getElementById('camLiveActions').classList.remove('hidden');
+  document.getElementById('camReviewActions').classList.add('hidden');
+  document.getElementById('camDevice').classList.add('hidden');
+  document.getElementById('camModal').classList.remove('hidden');
+  startCamera();
+}
+async function startCamera(deviceId){
+  stopCamera();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camFail('Camera needs a secure connection (HTTPS or localhost). Open the site over https://, or use Upload Photo instead.');
+    return;
+  }
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({
+      video: deviceId?{deviceId:{exact:deviceId}}:{facingMode:{ideal:'environment'}},
+      audio:false
+    });
+  }catch(e){
+    const name=e&&e.name;
+    const msg = name==='NotAllowedError'
+      ? 'Camera permission denied. Allow camera access for this site in your browser settings, then try again — or use Upload Photo instead.'
+      : (name==='NotFoundError'||name==='OverconstrainedError')
+      ? 'No camera found on this device. Use Upload Photo instead.'
+      : name==='NotReadableError'
+      ? 'The camera is being used by another app. Close that app and try again.'
+      : 'Could not start the camera: '+((e&&e.message)||name||'unknown error')+'. You can use Upload Photo instead.';
+    camFail(msg);
+    return;
+  }
+  const track=camStream.getVideoTracks()[0];
+  if(track&&track.getSettings){const s=track.getSettings();if(s.deviceId)camDeviceId=s.deviceId;}
+  const video=document.getElementById('camVideo');
+  video.srcObject=camStream;
+  document.getElementById('camLoading').classList.add('hidden');
+  try{await video.play()}catch(e){/* muted autoplay is permitted; live frame arrives on the next paint */}
+  listCameras();
+}
+function camFail(msg){
+  stopCamera();
+  document.getElementById('camLoading').classList.add('hidden');
+  document.getElementById('camVideo').classList.add('hidden');
+  const el=document.getElementById('camError');
+  el.textContent=msg;el.classList.remove('hidden');
+  document.getElementById('camCaptureBtn').disabled=true;
+}
+async function listCameras(){
+  try{
+    const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+    const sel=document.getElementById('camDevice');
+    if(cams.length>1){
+      sel.innerHTML=cams.map((c,i)=>`<option value="${esc(c.deviceId)}">${esc(c.label||('Camera '+(i+1)))}</option>`).join('');
+      if(camDeviceId)sel.value=camDeviceId;
+      sel.classList.remove('hidden');
+    }
+  }catch(e){/* the device list is optional */}
+}
+function switchCamera(id){if(id)startCamera(id)}
+function capturePhoto(){
+  const video=document.getElementById('camVideo');
+  const w=video.videoWidth,h=video.videoHeight;
+  if(!w||!h){toast('Camera is not ready yet','error');return}
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  c.getContext('2d').drawImage(video,0,0,w,h);
+  c.toBlob(blob=>{
+    if(!blob){toast('Could not capture the photo','error');return}
+    camShotBlob=blob;
+    if(camShotUrl)URL.revokeObjectURL(camShotUrl);
+    camShotUrl=URL.createObjectURL(blob);
+    const img=document.getElementById('camShot');
+    img.src=camShotUrl;img.classList.remove('hidden');
+    video.classList.add('hidden');
+    document.getElementById('camLiveActions').classList.add('hidden');
+    document.getElementById('camReviewActions').classList.remove('hidden');
+    document.getElementById('camDevice').classList.add('hidden');
+  },'image/jpeg',0.92);
+}
+function retakePhoto(){
+  document.getElementById('camShot').classList.add('hidden');
+  document.getElementById('camVideo').classList.remove('hidden');
+  document.getElementById('camLiveActions').classList.remove('hidden');
+  document.getElementById('camReviewActions').classList.add('hidden');
+  listCameras();
+}
+function usePhoto(){
+  if(!camShotBlob){retakePhoto();return}
+  let file;
+  try{file=new File([camShotBlob],'capture.jpg',{type:'image/jpeg'})}
+  catch(e){file=camShotBlob}
+  const handler=CAM_HANDLERS[camTarget];
+  closeCamera();
+  if(handler)handler(file);
+}
+function stopCamera(){
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}
+  const v=document.getElementById('camVideo');if(v)v.srcObject=null;
+}
+function closeCamera(){
+  stopCamera();
+  if(camShotUrl){URL.revokeObjectURL(camShotUrl);camShotUrl=null}
+  camShotBlob=null;camTarget=null;
+  document.getElementById('camModal').classList.add('hidden');
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!document.getElementById('camModal').classList.contains('hidden'))closeCamera();
+});
+
+// ============ DISPLAY MODE (standard <-> 320x480 portrait) ============
+function setDisplayMode(portrait){
+  document.documentElement.classList.toggle('portrait-mode',portrait);
+  try{localStorage.setItem('scope_display_mode',portrait?'portrait':'standard')}catch(e){}
+  const btn=document.getElementById('displayToggle');
+  btn.setAttribute('aria-pressed',String(portrait));
+  const label=portrait?'Exit':'320×480';
+  btn.setAttribute('aria-label',portrait?'Exit 320×480 portrait display mode':'Switch to 320×480 portrait display mode');
+  btn.title=btn.getAttribute('aria-label');
+  document.getElementById('displayToggleLabel').textContent=label;
+}
+function toggleDisplayMode(){
+  setDisplayMode(!document.documentElement.classList.contains('portrait-mode'));
+}
+setDisplayMode(document.documentElement.classList.contains('portrait-mode'));
+
 // ============ SCAN TEXTBOOK ============
+// Rebuild the upload zone (camera + upload choices) after a scan finishes.
+function scanTbZone(){
+  return `<div class="tile tile--lg tile--pine mx-auto">${ic('camera',34)}</div>
+    <p class="upload-hint">Upload or capture another textbook page</p>
+    <div class="row tight upload-choices" onclick="event.stopPropagation()">
+      <button type="button" class="btn-primary upload-choice" onclick="openCamera('scan-textbook')">${ic('camera',14)} Use Camera</button>
+      <button type="button" class="btn-ghost upload-choice" onclick="document.getElementById('scanTbInput').click()">${ic('upload',14)} Upload Photo</button>
+    </div>
+    <input id="scanTbInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanTextbook(this.files[0]);this.value=''">`;
+}
 async function scanTextbook(file){
   if(!file)return;const area=document.getElementById('scanTbArea');
   area.innerHTML='<div class="spinner"></div><p class="text-sm muted mt-3">Analyzing page...</p>';
@@ -365,10 +511,12 @@ async function scanTextbook(file){
       <div><span class="text-xs muted">Concepts:</span><div class="row row-wrap tight mt-1">${(r.concepts||[]).map(s=>tagWithIcon('lightbulb',esc(s),'amber')).join('')}</div></div>
       <div><span class="text-xs muted">Keywords:</span><div class="row row-wrap tight mt-1">${(r.keywords||[]).map(s=>tagWithIcon('search',esc(s),'neutral')).join('')}</div></div>
     </div>`;
-    area.innerHTML=`<span class="tile tile--lg tile--pine mx-auto mb-2">${ic('camera',34)}</span><p class="upload-hint" onclick="event.stopPropagation();document.getElementById('scanTbInput').click()">Upload another page</p>
-      <input id="scanTbInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanTextbook(this.files[0]);this.value=''">`;
+    area.innerHTML=scanTbZone();
     toast('+25 XP earned!');
-  }catch(e){area.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>'}
+  }catch(e){
+    area.innerHTML=scanTbZone();
+    document.getElementById('scanTbResult').innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>';
+  }
 }
 
 // ============ ANALYZE OBJECT ============

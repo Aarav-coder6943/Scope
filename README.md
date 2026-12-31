@@ -175,6 +175,8 @@ non-streaming API.
 | Succeed | Study plans, exam prep, homework help, profile recommendations, Knowledge Hub |
 | Progress | XP/streak/achievements, parent report from real activity, teacher dashboard aggregates |
 | Wellbeing | Breathing exercise, curated stress tips, AI affirmations with an honest fallback label |
+| Capture | In-browser camera capture (`getUserMedia`) for the textbook and chapter scans: permission and no-camera errors, camera picker, preview before submit, then the same analysis pipeline as file upload. File upload remains available everywhere the camera is. Needs HTTPS (or localhost). |
+| Display | Dedicated 320×480 portrait display mode via the top-right toggle: re-laid-out single column with bottom navigation, tight margins, readable type, no horizontal scroll, dialogs inside the column, persisted across reloads. Standard responsive layout is unchanged until toggled. |
 
 AI results are always validated before storage or display. Where an AI call cannot be
 made, features either degrade with a clear message or use a labelled non-AI fallback;
@@ -240,6 +242,23 @@ Everything else is optional; see `backend/.env.example`.
 - Health check: `/api/health`
 - Attach a persistent disk for SQLite (free tiers without a disk reset data on every
   deploy) or point `DATABASE_URL` at a managed database.
+
+**Camera note:** browsers only expose the camera on secure origins, so the capture
+feature works on the app's HTTPS URL (or `localhost`) — plain-HTTP LAN addresses fall
+back to file upload with an explicit message.
+
+### Running on a Raspberry Pi
+
+The Pi only needs a browser; everything runs in the cloud.
+
+1. Open the deployed HTTPS URL in the Pi's browser (Chromium) — full screen or kiosk
+   mode (`chromium-browser --kiosk <url>`).
+2. Toggle the top-right **320×480** button once; the mode is remembered on that
+   device, so the kiosk boots straight into the portrait layout.
+3. Grant camera permission when prompted (the site is HTTPS, so the prompt appears).
+   The camera button then captures textbook pages straight into the scan pipeline.
+4. If the Pi's browser is set to a plain-HTTP LAN address instead, the camera is
+   blocked by the browser — use **Upload Photo** or the HTTPS URL.
 
 ---
 

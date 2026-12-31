@@ -433,6 +433,65 @@ select option { background: #ffffff; color: var(--ink); }
 .upload-zone:hover { border-color: var(--pine-200); background: var(--pine-100); }
 .upload-zone .upload-hint { font-size: 13.5px; color: var(--ink-2); }
 .upload-zone .upload-meta { font-size: 12px; color: var(--ink-3); }
+/* Camera / upload choice buttons inside the zone */
+.upload-choices { width: 100%; max-width: 320px; margin-top: 6px; }
+.upload-choice {
+  flex: 1; width: auto; padding: 11px 12px; font-size: 13.5px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+}
+.upload-choice svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+/* ---------- Camera capture modal ---------- */
+.cam-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  display: flex; align-items: center; justify-content: center;
+  padding: 12px; background: rgba(28, 38, 34, 0.55);
+}
+.cam-panel {
+  width: 100%; max-width: 400px; max-height: calc(100vh - 24px);
+  overflow-y: auto; background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  box-shadow: var(--shadow-lift);
+}
+.cam-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cam-head h3 { font-size: 16px; }
+.cam-stage {
+  position: relative; background: var(--ink); border-radius: var(--r);
+  overflow: hidden; aspect-ratio: 4 / 3; min-height: 160px;
+}
+.cam-stage video, .cam-stage img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+.cam-loading {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: var(--card);
+}
+.cam-loading .spinner { border-color: var(--pine-200); border-top-color: var(--pine); }
+.cam-select {
+  width: 100%; padding: 9px 11px; font-size: 13px;
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--r); color: var(--ink); font-family: var(--font-body);
+}
+.cam-actions .btn-ghost, .cam-actions .btn-primary { flex: 1; width: auto; padding: 11px 12px; font-size: 13.5px; }
+.cam-note { text-align: center; color: var(--ink-3); font-size: 11.5px; }
+
+/* ---------- Display mode toggle (320x480 portrait) ---------- */
+.display-toggle {
+  position: fixed; top: 12px; right: 12px; z-index: 80;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 11px; font-family: var(--font-mono); font-size: 11px;
+  font-weight: 600; letter-spacing: 0.05em; cursor: pointer;
+  background: var(--card); color: var(--ink-2);
+  border: 1px solid var(--line-2); border-radius: 999px;
+  box-shadow: var(--shadow); transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.display-toggle:hover { border-color: var(--pine-200); color: var(--pine-600); background: var(--pine-100); }
+.display-toggle svg { width: 13px; height: 13px; flex-shrink: 0; }
+/* Toast sits top-centre — nudge it clear of the toggle on narrow screens */
+@media (max-width: 480px) { .toast { top: 48px; } }
 
 /* ---------- Lists ---------- */
 .ok-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
@@ -721,3 +780,72 @@ select option { background: #ffffff; color: var(--ink); }
   .kpi-value { font-size: 20px; }
   .page-lead { font-size: 13px; }
 }
+
+/* ---------- 320x480 portrait display mode (explicit toggle) ----------
+   Applied via html.portrait-mode (persisted in localStorage). On the Pi's
+   native 320x480 viewport the column fills the screen; on any wider
+   viewport the app becomes a centred 320px portrait column — a faithful
+   preview, not a shrunken desktop. Rules mirror the <=420px compact
+   block above; keep both in sync. */
+.portrait-mode .app-main {
+  max-width: 320px; margin: 0 auto;
+  border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+  min-height: 100vh;
+}
+/* Reorganised nav: sidebar off, bottom nav on, at every viewport width */
+.portrait-mode .sidebar { display: none; }
+.portrait-mode .nav-bar {
+  display: flex; left: 50%; right: auto; width: min(320px, 100vw);
+  transform: translateX(-50%);
+}
+.portrait-mode .chat-bar {
+  left: 50%; right: auto; width: min(320px, 100vw); transform: translateX(-50%);
+}
+.portrait-mode .toast { left: 50%; transform: translateX(-50%); }
+/* Compact, readable type and tight margins at any viewport width */
+.portrait-mode body { font-size: 14px; background-size: 100% 30px; }
+.portrait-mode .page-inner { padding: 13px 11px 26px; gap: 11px; }
+.portrait-mode .page { padding-bottom: 70px; }
+.portrait-mode .page-header { padding-right: 78px; }
+.portrait-mode .page-header h1 { font-size: 20px; }
+.portrait-mode .page-header .icon-box { width: 34px; height: 34px; }
+.portrait-mode .page-header .icon-box svg { width: 17px; height: 17px; }
+.portrait-mode h1 { font-size: 22px; }
+.portrait-mode h2 { font-size: 19px; }
+.portrait-mode h3 { font-size: 16px; }
+.portrait-mode .p-4 { padding: 13px; }
+.portrait-mode .p-5 { padding: 15px; }
+.portrait-mode .p-6 { padding: 17px; }
+.portrait-mode .p-8 { padding: 22px; }
+.portrait-mode .stack { gap: 11px; }
+.portrait-mode .stack-lg { gap: 15px; }
+.portrait-mode .grid-2, .portrait-mode .grid-3 { gap: 8px; }
+.portrait-mode .btn-primary { padding: 12px 14px; }
+.portrait-mode .toast { font-size: 12px; padding: 10px 15px; }
+.portrait-mode .nav-bar { padding: 3px 3px max(3px, env(safe-area-inset-bottom)); }
+.portrait-mode .nav-item { padding: 5px 7px; font-size: 9px; gap: 1px; }
+.portrait-mode .nav-item .icon, .portrait-mode .nav-item .icon svg { width: 20px; height: 20px; }
+.portrait-mode .nav-item .label { font-size: 9px; }
+.portrait-mode .chat-bar { bottom: 56px; padding: 8px 10px 10px; }
+.portrait-mode .chat-thread { margin-bottom: 24px; }
+.portrait-mode .chat-user, .portrait-mode .chat-ai { max-width: 92%; padding: 11px 13px; font-size: 13.5px; }
+.portrait-mode .principle { padding: 13px; gap: 11px; }
+.portrait-mode .principle-body h4 { font-size: 16px; }
+.portrait-mode .fw-band { padding: 14px; }
+.portrait-mode .fw-steps { grid-template-columns: minmax(0, 1fr); }
+.portrait-mode .grid-4-md, .portrait-mode .grid-2-lg { grid-template-columns: minmax(0, 1fr); }
+.portrait-mode .splash-title { font-size: 44px; }
+.portrait-mode .splash-mark { width: 82px; height: 82px; font-size: 38px; }
+.portrait-mode .auth-head h1 { font-size: 25px; }
+.portrait-mode .kpi-value { font-size: 20px; }
+.portrait-mode .page-lead { font-size: 13px; }
+/* Overlays stay inside the 320px column */
+.portrait-mode .cam-panel { max-width: 100%; }
+/* The toggle is the return path: keep it pinned to the column's top-right */
+.portrait-mode .display-toggle {
+  right: max(12px, calc(50% - 148px));
+  background: var(--pine); color: #fdfcf8; border-color: var(--pine-600);
+}
+.portrait-mode .display-toggle:hover { background: var(--pine-600); color: #fdfcf8; }
+/* No horizontal scroll ever, in any mode */
+.portrait-mode body, .portrait-mode .app-main { overflow-x: hidden; }
