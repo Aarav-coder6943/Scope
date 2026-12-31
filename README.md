@@ -207,6 +207,10 @@ the non-AI features continue to work.
 
 ## Deployment
 
+**Live deployment:** https://scope-zbf6.onrender.com (Render free tier, Singapore region,
+HTTPS included). The service deploys automatically from `main` on GitHub; keys are set as
+dashboard-side environment variables only.
+
 Any host that runs Python or Docker works. The app serves frontend and API from one
 origin, so no separate static hosting or CORS setup is needed. The folder is ready to
 upload as-is: no keys, no database, no local environments.
@@ -293,6 +297,10 @@ docs/
 ## Known limitations
 
 - SQLite is single-node. Multi-instance deployments need a shared database.
+- The free Render deployment has no persistent disk: session data (XP, streaks, scans)
+  resets on each redeploy or service restart, and the service sleeps after ~15 min
+  idle (first request then takes ~30 s to wake). Attaching a Render disk (paid) or
+  setting `DATABASE_URL` to a managed database removes both issues.
 - There is no authentication: the app is designed for one trusted deployment
   (classroom device, family, demo) and identifies students by browser session.
 - Gemini free-tier quotas can make AI features temporarily unavailable; Groq keys
