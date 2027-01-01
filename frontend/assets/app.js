@@ -67,7 +67,7 @@ function tagWithIcon(icon, text, variant){
 }
 
 // ============ STATE ============
-const API = (localStorage.getItem('scope_api_url') || (['localhost','127.0.0.1','0.0.0.0','[::1]'].includes(location.hostname) ? 'http://localhost:8000' : location.origin)).replace(/\/+$/,'');
+const API = (localStorage.getItem('scope_api_url') || (['localhost','127.0.0.1','0.0.0.0','[::1]'].includes(location.hostname) && location.port !== '8000' ? 'http://localhost:8000' : location.origin)).replace(/\/+$/,'');
 let sessionId = localStorage.getItem('scope_session') || null;
 let userProfile = JSON.parse(localStorage.getItem('scope_user') || 'null');
 const ENCOURAGING = ["You're doing amazing!","Keep going, superstars pace themselves!","Every expert was once a beginner!","Your future self will thank you!","Small steps lead to big changes!","You've got this!","Brilliant effort! Keep pushing!","Learning today, leading tomorrow!"];
@@ -110,7 +110,7 @@ const PRINCIPLES = [
 ];
 
 // ============ API ============
-const NET_ERR_MSG = "Can't reach the server. If you opened the app from another device, use this device's address (http://<server-ip>:8000), or check the server is running.";
+const NET_ERR_MSG = "Can't reach Scope's server. Check your connection, then try again.";
 async function api(path, opts={}) {
   try{
     const res = await fetch(API+path, {...opts, headers:{'Content-Type':'application/json',...opts.headers}});
@@ -146,6 +146,55 @@ function resizeImage(file,max=1600){
 function toast(msg,type){const t=document.getElementById('toast');const err=type==='error';t.classList.toggle('error',err);t.innerHTML=(err?ic('question',14):ic('check',14))+' '+esc(String(msg));t.style.display='flex';setTimeout(()=>t.style.display='none',err?4500:3000);}
 // Escape untrusted (AI/user) text before inserting into innerHTML
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+
+// ============ SHARED UI PIECES (Field Manual components) ============
+// Mono status line for loading — designed, not a lone spinner.
+function loadingBox(msg){
+  return `<div class="status" role="status"><span class="status-blocks"><i></i><i></i><i></i></span>${esc(msg||'Working')}</div>`;
+}
+// Plain-language error with a brick rule.
+function errorBox(msg){
+  return `<div class="err" role="alert"><strong>Something went wrong</strong>${esc(msg)}</div>`;
+}
+// Chevron for index rows.
+function arrowIc(){
+  return `<svg class="index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.chevron}</svg>`;
+}
+// Numbered index row — the primary list component.
+function indexRow(i, title, opts={}){
+  const num=String(i+1).padStart(2,'0');
+  const icon=opts.icon?`<span class="icon-box is-sm">${ic(opts.icon,16)}</span>`:'';
+  const desc=opts.desc?`<span class="index-desc">${esc(opts.desc)}</span>`:'';
+  const meta=opts.meta?`<span class="index-meta">${esc(opts.meta)}</span>`:'';
+  const nav=opts.href?`navigate('${opts.href}')`:(opts.onclick||'');
+  return `<button class="index-row${opts.compact?' is-compact':''}" onclick="${nav}">
+    <span class="index-num">${num}</span>${icon}
+    <span class="index-body"><span class="index-title">${esc(title)}</span>${desc}</span>
+    ${meta}${arrowIc()}</button>`;
+}
+// Document sheet for AI results: kicker + title + ruled sections.
+function sheet(kicker, title, metaHtml, sections){
+  return `<div class="sheet fade-up">
+    <div class="sheet-head">
+      <span class="sheet-kicker">${esc(kicker)}</span>
+      <h3>${esc(title)}</h3>
+      ${metaHtml?`<div class="sheet-meta">${metaHtml}</div>`:''}
+    </div>
+    <div class="sheet-body">${sections}</div>
+  </div>`;
+}
+function sheetSec(label, bodyHtml){
+  if(!bodyHtml)return '';
+  return `<div class="sheet-sec"><span class="sheet-label">${esc(label)}</span>${bodyHtml}</div>`;
+}
+function tagList(items, variant, icon){
+  if(!items||!items.length)return '';
+  return `<div class="sheet-tags">${items.map(s=>tagWithIcon(icon||'bookOpen',esc(s),variant||'pine')).join('')}</div>`;
+}
+// Plain-text answer with an amber rule (replaces generic result cards).
+function answerBox(text, html){
+  return `<div class="answer fade-up">${html?text:esc(text)}</div>`;
+}
 
 // ============ NAV ============
 // Per-page loaders: run each time a page becomes active so data is always fresh.
@@ -209,12 +258,6 @@ async function ensureSession(){if(!sessionId)await initSession();return sessionI
 // ============ HOME ============
 function initApp(){renderHome();renderStudyTools();renderExamsTools();renderMoreTools();renderStaticPages()}
 
-function makeFeatureCard(t,compact){
-  const v=variantFor(ALL_TOOLS.findIndex(x=>x.id===t.id));
-  if(compact) return `<div onclick="navigate('${t.id}')" class="card p-3 feature-card center"><span class="tile tile--${v} mx-auto mb-1" style="width:44px;height:44px">${ic(t.icon,20)}</span><h4 class="fc-title mt-1">${t.title}</h4></div>`;
-  return `<div onclick="navigate('${t.id}')" class="card p-3 feature-card row row-top"><span class="tile tile--${v}">${ic(t.icon,20)}</span><div class="grow"><div class="fc-title">${t.title}</div><div class="fc-desc">${t.desc||''}</div></div>${ic('chevron',16)}</div>`;
-}
-
 async function renderHome(){
   const sid=await ensureSession();
   let xp=0,badges=0;
@@ -222,27 +265,33 @@ async function renderHome(){
   const nickname=userProfile?.nickname||'Explorer';
   const phrase=ENCOURAGING[Math.floor(Math.random()*ENCOURAGING.length)];
   const tip=TIPS[Math.floor(Math.random()*TIPS.length)];
+  const today=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
   document.getElementById('homeHeader').innerHTML=`
-    <div class="row row-top">
-      <span class="tile tile--pine">${ic('compass',20)}</span>
-      <div class="grow">
-        <h2 class="text-lg">Welcome, ${nickname}!</h2>
-        <p class="text-xs muted mt-1">${phrase}</p>
-        <div class="row row-wrap tight mt-2">
-          ${tagWithIcon('gradCap','Class '+userProfile?.class,'pine')}
-          ${tagWithIcon('compass',esc(userProfile?.location||''),'neutral')}
-          ${tagWithIcon('book',''+(userProfile?.curriculum||'').toUpperCase(),'sage')}
-        </div>
-      </div>
-    </div>
-    <div class="row tight mt-4">
-      <span class="stat stat--amber">${ic('trophy',14)}${xp} XP</span>
-      <span class="stat stat--sage">${ic('award',14)}${badges} badges</span>
+    <div class="masthead-kicker"><span>Scope · Student edition</span><span>${esc(today)}</span></div>
+    <h1>Welcome back, ${esc(nickname)}.</h1>
+    <p class="masthead-sub">${esc(phrase)}</p>
+    <div class="masthead-readout">
+      <span>Class <b>${esc(String(userProfile?.class||''))}</b></span><span class="ro-sep">/</span>
+      <span>${esc(userProfile?.location||'')}</span><span class="ro-sep">/</span>
+      <span>${esc(String(userProfile?.curriculum||'').toUpperCase())}</span><span class="ro-sep">/</span>
+      <span><b>${xp}</b> XP</span><span class="ro-sep">/</span>
+      <span><b>${badges}</b> badges</span>
     </div>`;
-  const qa=[{icon:'brain',label:'Psychometric Test',desc:'Discover your strengths',href:'psychometric-test'},{icon:'calendar',label:'Study Plans',desc:'Personalized schedule',href:'study-plans'},{icon:'target',label:'Exam Prep',desc:'Ace your exams',href:'exam-prep'},{icon:'grid',label:'All Tools',desc:'View everything',href:'more'}];
-  document.getElementById('homeQuickActions').innerHTML=qa.map((a,i)=>`<div onclick="navigate('${a.href}')" class="card p-4 feature-card center"><span class="tile tile--${variantFor(i+1)} mx-auto mb-2">${ic(a.icon,20)}</span><h4 class="fc-title">${a.label}</h4><p class="fc-desc">${a.desc}</p></div>`).join('');
-  document.getElementById('homeAllCards').innerHTML=ALL_TOOLS.map((t,i)=>makeFeatureCard(t,true)).join('');
-  document.getElementById('homeTip').innerHTML=`<div class="row row-top"><span class="tile tile--sm tile--amber">${ic('lightbulb',16)}</span><div class="grow"><h4 class="fc-title">Did You Know?</h4><p class="text-xs muted mt-1">${tip}</p></div></div>`;
+  const qa=[
+    {icon:'brain',label:'Psychometric Test',desc:'Discover your strengths and fit',href:'psychometric-test'},
+    {icon:'camera',label:'Scan Textbook',desc:'Turn a page into concepts',href:'scan-textbook'},
+    {icon:'calendar',label:'Study Plans',desc:'A schedule built around your goal',href:'study-plans'},
+    {icon:'chat',label:'AI Tutor',desc:'Ask anything, any time',href:'chat'},
+  ];
+  document.getElementById('homeQuickActions').innerHTML=qa.map((a,i)=>indexRow(i,a.label,{icon:a.icon,desc:a.desc,href:a.href})).join('');
+  document.getElementById('homeToolCount').textContent=String(ALL_TOOLS.length).padStart(2,'0');
+  document.getElementById('homeAllCards').innerHTML=ALL_TOOLS.map((t,i)=>
+    `<button class="index-row is-compact" onclick="navigate('${t.id}')">
+      <span class="index-num">${String(i+1).padStart(2,'0')}</span>
+      <span class="index-body"><span class="index-title">${esc(t.title)}</span></span>
+      <span class="index-meta">${esc(t.group==='study'?'Study':t.group==='exams'?'Exams':'More')}</span>
+      ${arrowIc()}</button>`).join('');
+  document.getElementById('homeTip').innerHTML=`<span class="fn-mark">Did you know</span><span>${esc(tip)}</span>`;
 }
 
 function renderStudyTools(){
@@ -262,21 +311,27 @@ function renderStudyTools(){
 }
 function renderExamsTools(){
   const tools=ALL_TOOLS.filter(t=>t.group==='exams');
-  document.getElementById('examsTools').innerHTML=tools.map(t=>makeFeatureCard(t,false)).join('');
+  document.getElementById('examsTools').innerHTML=tools.map((t,i)=>
+    indexRow(i,t.title,{icon:t.icon,desc:t.desc,href:t.id})).join('');
 }
 function renderMoreTools(){
-  document.getElementById('moreTools').innerHTML=ALL_TOOLS.map(t=>makeFeatureCard(t,true)).join('');
+  const groups=[['study','moreStudy'],['exams','moreExams'],['more','moreWellbeing']];
+  groups.forEach(([g,id])=>{
+    const el=document.getElementById(id);if(!el)return;
+    const tools=ALL_TOOLS.filter(t=>t.group===g);
+    el.innerHTML=tools.map((t,i)=>indexRow(i,t.title,{icon:t.icon,desc:t.desc,href:t.id})).join('');
+  });
 }
 
 function renderStaticPages(){
   document.getElementById('examPrepActions').innerHTML=`
-    <button onclick="quickExamQuestion('Generate 5 practice questions for my current topic')" class="card-sm p-3 feature-card row row-top">
-      ${iconBox('pen','amber')}
-      <div class="grow"><div class="fc-title">Practice Questions</div><div class="fc-desc">Generate questions on any topic</div></div>
+    <button onclick="quickExamQuestion('Generate 5 practice questions for my current topic')" class="index-row">
+      <span class="index-num">01</span><span class="icon-box is-sm">${ic('pen',16)}</span>
+      <span class="index-body"><span class="index-title">Practice Questions</span><span class="index-desc">Generate questions on any topic</span></span>${arrowIc()}
     </button>
-    <button onclick="navigate('chat')" class="card-sm p-3 feature-card row row-top">
-      ${iconBox('chat','sage')}
-      <div class="grow"><div class="fc-title">Chat with AI Tutor</div><div class="fc-desc">Get instant help with any subject</div></div>
+    <button onclick="navigate('chat')" class="index-row">
+      <span class="index-num">02</span><span class="icon-box is-sm">${ic('chat',16)}</span>
+      <span class="index-body"><span class="index-title">Chat with the AI Tutor</span><span class="index-desc">Get instant help with any subject</span></span>${arrowIc()}
     </button>`;
 }
 
@@ -285,6 +340,16 @@ let chatMode = 'inquiry';
 const MODES=[{id:'inquiry',label:'Inquiry',icon:'question'},{id:'scientist',label:'Scientist',icon:'flask'},{id:'everyday',label:'Everyday',icon:'home'},{id:'story',label:'Story',icon:'bookOpen'},{id:'mission',label:'Mission',icon:'flag'},{id:'game',label:'Game',icon:'gamepad'},{id:'english',label:'English',icon:'pen'},{id:'translate',label:'Translate',icon:'globe'}];
 function renderChatModes(){document.getElementById('chatModes').innerHTML=MODES.map(m=>`<button class="mode-pill ${m.id===chatMode?'active':''}" onclick="chatMode='${m.id}';renderChatModes()">${ic(m.icon,13)} ${m.label}</button>`).join('')}
 renderChatModes();
+// Show/hide the designed empty state based on the transcript.
+function updateChatEmpty(){
+  const empty=document.getElementById('chatEmpty');const thread=document.getElementById('chatMessages');
+  if(empty&&thread)empty.classList.toggle('hidden',thread.childElementCount>0);
+}
+function askSuggestion(text){
+  const input=document.getElementById('chatInput');
+  if(input)input.value=text;
+  sendChat();
+}
 let chatBusy=false;
 async function sendChat(){
   if(chatBusy)return;
@@ -293,6 +358,7 @@ async function sendChat(){
   chatBusy=true;
   const sendBtn=document.querySelector('#chatInputBar button');if(sendBtn)sendBtn.disabled=true;
   const assistantDiv=addChatMsg('assistant','Thinking…');
+  const body=assistantDiv.querySelector('.turn-body');
   let text='';
   try{
     const sid=await ensureSession();
@@ -301,7 +367,7 @@ async function sendChat(){
     if(!res.body){
       // Very old browser without ReadableStream: use the non-streaming endpoint.
       const r=await api('/api/chat',{method:'POST',body:JSON.stringify({session_id:sid,message:msg,mode:chatMode})});
-      text=r.reply;assistantDiv.innerHTML=esc(text).replace(/\n/g,'<br>');
+      text=r.reply;body.innerHTML=esc(text).replace(/\n/g,'<br>');
     }else{
       const reader=res.body.getReader();const dec=new TextDecoder();let buf='';
       while(true){
@@ -314,7 +380,7 @@ async function sendChat(){
           const line=raw.split('\n').find(l=>l.startsWith('data:'));
           if(!line)continue;
           let ev;try{ev=JSON.parse(line.slice(5).trim())}catch{continue}
-          if(ev.delta){text+=ev.delta;assistantDiv.innerHTML=esc(text).replace(/\n/g,'<br>');if(assistantDiv.scrollIntoView)assistantDiv.scrollIntoView({block:'end'})}
+          if(ev.delta){text+=ev.delta;body.innerHTML=esc(text).replace(/\n/g,'<br>');if(body.scrollIntoView)body.scrollIntoView({block:'end'})}
           else if(ev.error){throw new Error(ev.error)}
           else if(ev.done){chatHistoryLoaded=true}
         }
@@ -323,17 +389,19 @@ async function sendChat(){
     }
   }catch(e){
     const m=(e instanceof TypeError)?NET_ERR_MSG:e.message;
-    assistantDiv.innerHTML=text
+    body.innerHTML=text
       ? esc(text)+'<br><span class="text-xs error-text">[Connection interrupted: '+esc(m)+']</span>'
-      : '⚠️ '+esc(m);
+      : '<span class="error-text">'+esc(m)+'</span>';
   }finally{chatBusy=false;if(sendBtn)sendBtn.disabled=false;}
 }
 function addChatMsg(role,content){
   const d=document.getElementById('chatMessages');
   const div=document.createElement('div');
-  div.className=role==='user'?'chat-user':'chat-ai';
-  div.innerHTML=esc(content).replace(/\n/g,'<br>');
+  const user=role==='user';
+  div.className=user?'turn turn-user':'turn turn-ai';
+  div.innerHTML=`<div class="turn-label"><span>${user?'You':'Tutor'}</span><span class="tl-mark"></span></div><div class="turn-body">${esc(content).replace(/\n/g,'<br>')}</div>`;
   d.appendChild(div);
+  updateChatEmpty();
   if(div.scrollIntoView)div.scrollIntoView({block:'end'});else d.scrollTop=d.scrollHeight;
   return div;
 }
@@ -341,14 +409,15 @@ let chatHistoryLoaded=false;
 async function loadChatHistory(){
   if(chatHistoryLoaded||!sessionId)return;
   const d=document.getElementById('chatMessages');
-  if(d.childElementCount>0){chatHistoryLoaded=true;return}
+  if(d.childElementCount>0){chatHistoryLoaded=true;updateChatEmpty();return}
   try{
     const history=await api('/api/chat/'+sessionId+'/history');
     chatHistoryLoaded=true;
-    if(!history.length)return;
+    if(!history.length){updateChatEmpty();return}
     d.innerHTML='';
     history.forEach(m=>addChatMsg(m.role,m.content));
   }catch(e){/* non-fatal: chat still usable */}
+  updateChatEmpty();
 }
 
 // ============ CAMERA CAPTURE (browser getUserMedia) ============
@@ -488,84 +557,152 @@ function toggleDisplayMode(){
 setDisplayMode(document.documentElement.classList.contains('portrait-mode'));
 
 // ============ SCAN TEXTBOOK ============
-// Rebuild the upload zone (camera + upload choices) after a scan finishes.
+// Rebuild the viewfinder (idle state) after a scan finishes.
 function scanTbZone(){
-  return `<div class="tile tile--lg tile--pine mx-auto">${ic('camera',34)}</div>
-    <p class="upload-hint">Upload or capture another textbook page</p>
-    <div class="row tight upload-choices" onclick="event.stopPropagation()">
-      <button type="button" class="btn-primary upload-choice" onclick="openCamera('scan-textbook')">${ic('camera',14)} Use Camera</button>
-      <button type="button" class="btn-ghost upload-choice" onclick="document.getElementById('scanTbInput').click()">${ic('upload',14)} Upload Photo</button>
+  return `<div class="vf-stage">
+      <span class="vf-bracket tl"></span><span class="vf-bracket tr"></span>
+      <span class="vf-bracket bl"></span><span class="vf-bracket br"></span>
+      <div class="vf-idle">
+        ${ic('camera',30)}
+        <span class="vf-idle-title">Position the page</span>
+        <span class="vf-idle-hint">Tap to choose a photo, or use the camera below.</span>
+      </div>
     </div>
+    <div class="vf-status"><span class="vf-dot"></span> Ready <span class="vf-status-hint">JPG · PNG · camera or upload</span></div>
+    <div class="vf-actions" onclick="event.stopPropagation()">
+      <button type="button" class="btn-primary" onclick="openCamera('scan-textbook')">${ic('camera',15)} Use Camera</button>
+      <button type="button" class="btn-ghost" onclick="document.getElementById('scanTbInput').click()">Upload Photo</button>
+    </div>
+    <ol class="vf-steps">
+      <li>Place the page flat and fill the frame</li>
+      <li>Keep light even, avoid shadows</li>
+      <li>Capture or upload — we do the rest</li>
+    </ol>
     <input id="scanTbInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanTextbook(this.files[0]);this.value=''">`;
+}
+// Scanning state: the viewfinder shows a moving scan line + mono status.
+function vfScanning(label){
+  return `<div class="vf-scanning"><div class="vf-scan-inner">
+      <div class="vf-linewrap"><span class="vf-line"></span></div>
+      <span class="vf-scan-status">${esc(label)}</span>
+    </div></div>`;
 }
 async function scanTextbook(file){
   if(!file)return;const area=document.getElementById('scanTbArea');
-  area.innerHTML='<div class="spinner"></div><p class="text-sm muted mt-3">Analyzing page...</p>';
+  area.onclick=null;
+  area.innerHTML=`<div class="vf-stage">${vfScanning('Reading page…')}</div>
+    <div class="status"><span class="status-blocks"><i></i><i></i><i></i></span>Extracting topic, concepts and keywords</div>`;
   try{
     const sid=await ensureSession();const form=new FormData();form.append('session_id',sid);form.append('file',await resizeImage(file));
     const r=await apiForm('/api/scan/textbook',form);
-    document.getElementById('scanTbResult').innerHTML=`<div class="card p-5 stack fade-up">
-      <h3 class="text-lg">${esc(r.topic)}</h3>
-      <div class="row row-wrap tight"><span class="text-xs muted">Difficulty:</span> ${tagWithIcon('activity',esc(r.difficulty||''),'pine')}</div>
-      <div><span class="text-xs muted">Subtopics:</span><div class="row row-wrap tight mt-1">${(r.subtopics||[]).map(s=>tagWithIcon('bookOpen',esc(s),'pine')).join('')}</div></div>
-      <div><span class="text-xs muted">Concepts:</span><div class="row row-wrap tight mt-1">${(r.concepts||[]).map(s=>tagWithIcon('lightbulb',esc(s),'amber')).join('')}</div></div>
-      <div><span class="text-xs muted">Keywords:</span><div class="row row-wrap tight mt-1">${(r.keywords||[]).map(s=>tagWithIcon('search',esc(s),'neutral')).join('')}</div></div>
-    </div>`;
+    document.getElementById('scanTbResult').innerHTML=sheet(
+      'Scan result · textbook page', r.topic||'Textbook page',
+      `${tagWithIcon('activity',esc(r.difficulty||''),'pine')}${tagWithIcon('camera','+25 XP','amber')}`,
+      sheetSec('Subtopics', tagList(r.subtopics,'pine','bookOpen'))+
+      sheetSec('Concepts', tagList(r.concepts,'amber','lightbulb'))+
+      sheetSec('Keywords', tagList(r.keywords,'neutral','search'))
+    );
     area.innerHTML=scanTbZone();
+    area.onclick=()=>document.getElementById('scanTbInput').click();
     toast('+25 XP earned!');
   }catch(e){
     area.innerHTML=scanTbZone();
-    document.getElementById('scanTbResult').innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>';
+    area.onclick=()=>document.getElementById('scanTbInput').click();
+    document.getElementById('scanTbResult').innerHTML=errorBox(e.message);
   }
 }
 
 // ============ ANALYZE OBJECT ============
 async function analyzeObject(){
   const obj=document.getElementById('objInput').value.trim();if(!obj)return;
-  const d=document.getElementById('objResult');d.innerHTML='<div class="spinner my-8"></div>';
+  const d=document.getElementById('objResult');d.innerHTML=loadingBox('Analyzing '+obj);
   try{
     const sid=await ensureSession();const r=await api('/api/scan/object',{method:'POST',body:JSON.stringify({session_id:sid,object_name:obj})});
-    d.innerHTML=`<div class="card p-5 stack fade-up">
-      <h3 class="text-lg row">${iconBox('search','amber')}${esc(r.object_name)}</h3>
-      <div><span class="text-xs muted">Concepts:</span><div class="row row-wrap tight mt-1">${(r.concepts||[]).map(s=>tagWithIcon('lightbulb',esc(s),'pine')).join('')}</div></div>
-      <div class="stack-sm">${(r.explanations||[]).map(e=>`<div class="card-sm p-3"><div class="fc-title">${esc(e.concept)}</div><div class="text-xs dim mt-1">${esc(e.explanation)}</div>${e.formula?`<span class="formula">${esc(e.formula)}</span>`:''}</div>`).join('')}</div>
-      <div><span class="text-xs muted">Real-world examples:</span><ul class="ok-list mt-1">${(r.real_world_examples||[]).map(s=>`<li>${ic('check',14)}<span>${esc(s)}</span></li>`).join('')}</ul></div>
-    </div>`;toast('+20 XP earned!');
-  }catch(e){d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>'}
+    const explanations=(r.explanations||[]).map(e=>`<div class="sheet-sec" style="padding-top:10px"><div class="fc-title">${esc(e.concept)}</div><p class="mt-1">${esc(e.explanation)}</p>${e.formula?`<span class="formula">${esc(e.formula)}</span>`:''}</div>`).join('');
+    const examples=(r.real_world_examples||[]).length?`<ul class="ok-list">${(r.real_world_examples||[]).map(s=>`<li>${ic('check',14)}<span>${esc(s)}</span></li>`).join('')}</ul>`:'';
+    d.innerHTML=sheet(
+      'Science of objects', r.object_name||obj,
+      tagWithIcon('trophy','+20 XP','amber'),
+      sheetSec('Concepts', tagList(r.concepts,'pine','lightbulb'))+
+      explanations+
+      sheetSec('Real-world examples', examples)
+    );
+    toast('+20 XP earned!');
+  }catch(e){d.innerHTML=errorBox(e.message)}
 }
 
 // ============ CHAPTER SUMMARY ============
 async function analyzeChapter(file){
-  if(!file)return;const d=document.getElementById('chSummaryResult');d.innerHTML='<div class="spinner my-8"></div>';
+  if(!file)return;const d=document.getElementById('chSummaryResult');
+  const area=document.getElementById('chSummaryArea');
+  if(area){area.onclick=null;area.innerHTML=`<div class="vf-stage">${vfScanning('Reading chapter…')}</div>
+    <div class="status"><span class="status-blocks"><i></i><i></i><i></i></span>Extracting concepts, formulas and questions</div>`}
+  d.innerHTML='';
   try{
     const sid=await ensureSession();const form=new FormData();form.append('session_id',sid);form.append('file',await resizeImage(file));
     const r=await apiForm('/api/scan/chapter',form);
-    d.innerHTML=`<div class="card p-5 stack fade-up">
-      <h3 class="text-lg">${esc(r.chapter_title)}</h3>
-      <p class="text-sm dim">${esc(r.summary||'')}</p>
-      ${r.key_concepts?.length?`<div><span class="text-xs muted">Key Concepts:</span><div class="row row-wrap tight mt-1">${r.key_concepts.map(s=>tagWithIcon('lightbulb',esc(s),'pine')).join('')}</div></div>`:''}
-      ${r.definitions?.length?`<div><span class="text-xs muted">Definitions:</span><ul class="ok-list mt-1">${r.definitions.map(s=>`<li>${ic('book',14)}<span>${esc(s)}</span></li>`).join('')}</ul></div>`:''}
-      ${r.formulas?.length?`<div class="card-sm p-3"><span class="text-xs muted block mb-1">Formulas:</span>${r.formulas.map(s=>`<div class="mono accent">${esc(s)}</div>`).join('')}</div>`:''}
-      ${r.likely_questions?.length?`<div><span class="text-xs muted">Likely Questions:</span><div class="stack-sm mt-1">${r.likely_questions.map(s=>`<div class="card-sm p-2 text-sm accent-amber row row-top">${ic('question',14)}<span>${esc(s)}</span></div>`).join('')}</div></div>`:''}
-    </div>`;toast('+40 XP earned!');
-  }catch(e){d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>'}
+    const formulas=(r.formulas||[]).length?`<div class="sheet-tags">${r.formulas.map(s=>`<span class="formula" style="margin-top:0">${esc(s)}</span>`).join('')}</div>`:'';
+    const questions=(r.likely_questions||[]).length?`<ol class="roadmap">${r.likely_questions.map(s=>`<li><span class="roadmap-key">Q</span><span>${esc(s)}</span></li>`).join('')}</ol>`:'';
+    const defs=(r.definitions||[]).length?`<ul class="ok-list">${r.definitions.map(s=>`<li>${ic('book',14)}<span>${esc(s)}</span></li>`).join('')}</ul>`:'';
+    d.innerHTML=sheet(
+      'Chapter summary', r.chapter_title||'Chapter',
+      tagWithIcon('trophy','+40 XP','amber'),
+      sheetSec('Summary', `<p>${esc(r.summary||'')}</p>`)+
+      sheetSec('Key concepts', tagList(r.key_concepts,'pine','lightbulb'))+
+      sheetSec('Definitions', defs)+
+      sheetSec('Formulas', formulas)+
+      sheetSec('Likely exam questions', questions)
+    );
+    toast('+40 XP earned!');
+  }catch(e){d.innerHTML=errorBox(e.message)}
+  finally{
+    if(area){area.innerHTML=chSummaryZone();
+      area.onclick=()=>document.getElementById('chSummaryInput').click();}
+  }
+}
+// Idle viewfinder content for the chapter screen (rebuilt after each run).
+function chSummaryZone(){
+  return `<div class="vf-stage">
+      <span class="vf-bracket tl"></span><span class="vf-bracket tr"></span>
+      <span class="vf-bracket bl"></span><span class="vf-bracket br"></span>
+      <div class="vf-idle">
+        ${ic('file',30)}
+        <span class="vf-idle-title">Position the chapter</span>
+        <span class="vf-idle-hint">Tap to choose a photo, or use the camera below.</span>
+      </div>
+    </div>
+    <div class="vf-status"><span class="vf-dot"></span> Ready <span class="vf-status-hint">JPG · PNG · camera or upload</span></div>
+    <div class="vf-actions" onclick="event.stopPropagation()">
+      <button type="button" class="btn-primary" onclick="openCamera('chapter-summary')">${ic('camera',15)} Use Camera</button>
+      <button type="button" class="btn-ghost" onclick="document.getElementById('chSummaryInput').click()">Upload Photo</button>
+    </div>
+    <ol class="vf-steps">
+      <li>Capture the whole chapter, not just a corner</li>
+      <li>Keep text sharp and level</li>
+      <li>Capture or upload — we do the rest</li>
+    </ol>
+    <input id="chSummaryInput" type="file" accept="image/*" class="hidden" onchange="analyzeChapter(this.files[0]);this.value=''">`;
 }
 
 // ============ CLASS SUMMARY (text / upload / record) ============
 async function sendClassAudio(form){
   const d=document.getElementById('classSummaryResult');
-  d.innerHTML='<div class="spinner my-8"></div><p class="text-center text-xs muted mt-3">Analyzing lecture...</p>';
+  d.innerHTML=loadingBox('Analyzing lecture');
   try{
     const sid=await ensureSession();form.append('session_id',sid);
     const r=await apiForm('/api/learning/class-summary',form);
-    d.innerHTML=`<div class="card p-5 stack fade-up">
-      <h3 class="text-lg">${esc(r.title||'Class Recording')}</h3>
-      <p class="text-sm dim">${esc(r.summary||'')}</p>
-      ${r.main_points?.length?`<div><span class="text-xs muted">Main Points:</span><ul class="ok-list mt-1">${r.main_points.map(s=>`<li>${ic('check',14)}<span>${esc(s)}</span></li>`).join('')}</ul></div>`:''}
-      ${r.key_terms?.length?`<div><span class="text-xs muted">Key Terms:</span><div class="row row-wrap tight mt-1">${r.key_terms.map(s=>tagWithIcon('bookOpen',esc(s),'pine')).join('')}</div></div>`:''}
-      ${r.quiz_questions?.length?`<div><span class="text-xs muted">Quiz Questions:</span><div class="stack-sm mt-1">${r.quiz_questions.map(s=>`<div class="card-sm p-2 text-sm accent-amber row row-top">${ic('question',14)}<span>${esc(s)}</span></div>`).join('')}</div></div>`:''}
-    </div>`;toast('+35 XP earned!');
-  }catch(e){d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>'}
+    const points=(r.main_points||[]).length?`<ul class="ok-list">${r.main_points.map(s=>`<li>${ic('check',14)}<span>${esc(s)}</span></li>`).join('')}</ul>`:'';
+    const quiz=(r.quiz_questions||[]).length?`<ol class="roadmap">${r.quiz_questions.map(s=>`<li><span class="roadmap-key">Q</span><span>${esc(s)}</span></li>`).join('')}</ol>`:'';
+    d.innerHTML=sheet(
+      'Class summary', r.title||'Class Recording',
+      tagWithIcon('trophy','+35 XP','amber'),
+      sheetSec('Summary', `<p>${esc(r.summary||'')}</p>`)+
+      sheetSec('Main points', points)+
+      sheetSec('Key terms', tagList(r.key_terms,'pine','bookOpen'))+
+      sheetSec('Quiz questions', quiz)
+    );
+    toast('+35 XP earned!');
+  }catch(e){d.innerHTML=errorBox(e.message)}
 }
 async function generateClassSummary(){
   const text=document.getElementById('classSummaryText').value.trim();if(!text)return toast('Enter notes or record/upload audio');
@@ -638,12 +775,14 @@ function encodeWav(samples,sampleRate){
 // ============ STORY ============
 async function generateStory(){
   const concept=document.getElementById('storyConcept').value.trim()||'Gravity';
-  const d=document.getElementById('storyResult');d.innerHTML='<div class="spinner my-8"></div>';
+  const d=document.getElementById('storyResult');d.innerHTML=loadingBox('Writing your story');
   try{
     const sid=await ensureSession();const r=await api('/api/learning/story',{method:'POST',body:JSON.stringify({session_id:sid,concept})});
-    d.innerHTML=`<div class="card p-5 stack fade-up"><h3 class="text-lg">${esc(r.title)}</h3><div class="text-sm dim" style="white-space:pre-wrap">${esc(r.story)}</div>${tagWithIcon('bookOpen',esc(r.concept),'amber')}</div>`;
+    d.innerHTML=sheet('Story mode', r.title||concept,
+      `${tagWithIcon('bookOpen',esc(r.concept||concept),'amber')}${tagWithIcon('trophy','+20 XP','amber')}`,
+      sheetSec('Story', `<div style="white-space:pre-wrap">${esc(r.story||'')}</div>`));
     toast('+20 XP earned!');
-  }catch(e){d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>'}
+  }catch(e){d.innerHTML=errorBox(e.message)}
 }
 
 // ============ MISSIONS ============
@@ -654,22 +793,18 @@ async function loadMissions(){
   try{
     const sid=await ensureSession();if(!sid)return;
     const missions=await api('/api/missions/'+sid);
-    if(!missions.length){d.innerHTML=`<div class="card p-5 center"><p class="text-sm dim">No missions yet. Generate your first mission to start exploring!</p></div>`;return}
+    if(!missions.length){d.innerHTML=`<div class="empty-state"><span class="es-kicker">No missions yet</span><p>Generate your first mission to start exploring the world around you.</p></div>`;return}
     d.innerHTML=missions.map(m=>{
       let evaluation=null;try{evaluation=m.evaluation?JSON.parse(m.evaluation):null}catch{}
       const done=m.status==='completed';
-      return `<div class="card p-5 stack fade-up">
-        <div class="row row-top" style="justify-content:space-between">
-          <h3 class="text-lg grow">${esc(m.title)}</h3>
-          ${done?`<span class="tag tag--sage shrink-0">${ic('check',12)}Completed</span>`
-                :`<span class="tag tag--pine shrink-0">Active</span>`}
-        </div>
-        <p class="text-sm dim">${esc(m.description)}</p>
-        <div class="row row-wrap tight">${tagWithIcon('flag',esc(m.concept),'pine')}${tagWithIcon('trophy','+'+(m.xp_reward||0)+' XP','amber')}</div>
-        ${evaluation?`<div class="card-sm p-3"><p class="text-xs muted mb-1">Coach feedback:</p><p class="text-sm dim">${esc(evaluation.feedback||'')}</p></div>`:''}
-        ${done?'':`
-        <div id="missionForm${m.id}" class="hidden stack-sm">
-          <textarea id="missionNotes${m.id}" class="mission-notes" placeholder="What did you discover? Write your findings..."></textarea>
+      return sheet('Mission',m.title,
+        `${done?tagWithIcon('check','Completed','sage'):tagWithIcon('flag','Active','pine')}${tagWithIcon('trophy','+'+(m.xp_reward||0)+' XP','amber')}`,
+        sheetSec('Your brief',`<p>${esc(m.description||'')}</p>`)+
+        sheetSec('Concept',tagList([m.concept],'pine','flag'))+
+        (evaluation?sheetSec('Coach feedback',`<p>${esc(evaluation.feedback||'')}</p>`):'')+
+        (done?'':`
+        <div id="missionForm${m.id}" class="hidden stack-sm mt-3">
+          <textarea id="missionNotes${m.id}" class="mission-notes textarea" placeholder="What did you discover? Write your findings..."></textarea>
           <div class="mission-actions">
             <button onclick="document.getElementById('missionPhoto${m.id}').click()" class="btn-ghost">${ic('camera',14)} Add Photo</button>
             <button onclick="evaluateMission(${m.id})" id="missionSubmit${m.id}" class="btn-primary">Submit for Review</button>
@@ -677,10 +812,9 @@ async function loadMissions(){
           <input type="file" accept="image/*" capture="environment" class="hidden" id="missionPhoto${m.id}" onchange="this.value=''">
           <p id="missionStatus${m.id}" class="text-xs muted center"></p>
         </div>
-        ${evaluation?.passed===false?`<button onclick="toggleMissionForm(${m.id})" class="btn-primary">Try Again</button>`:`<button onclick="toggleMissionForm(${m.id})" class="btn-primary">Complete Mission</button>`}`}
-      </div>`;
+        <div class="mt-3">${evaluation?.passed===false?`<button onclick="toggleMissionForm(${m.id})" class="btn-primary">Try Again</button>`:`<button onclick="toggleMissionForm(${m.id})" class="btn-primary">Complete Mission</button>`}</div>`));
     }).join('');
-  }catch(e){d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>'}
+  }catch(e){d.innerHTML=errorBox(e.message)}
 }
 function toggleMissionForm(id){
   const f=document.getElementById('missionForm'+id);
@@ -689,7 +823,7 @@ function toggleMissionForm(id){
 async function generateMission(){
   if(missionsBusy)return;missionsBusy=true;
   const btn=document.querySelector('#page-missions .btn-primary');if(btn)btn.disabled=true;
-  const d=document.getElementById('missionsList');d.innerHTML='<div class="spinner my-8"></div>';
+  const d=document.getElementById('missionsList');d.innerHTML=loadingBox('Generating a new mission');
   try{
     const sid=await ensureSession();await api('/api/missions/generate',{method:'POST',body:JSON.stringify({session_id:sid})});
     toast('New mission added!');
@@ -726,24 +860,28 @@ async function evaluateMission(id){
 // ============ GAMES ============
 async function generateGame(){
   const concept=document.getElementById('gameConcept').value.trim()||'General Science';
-  const d=document.getElementById('gameResult');d.innerHTML='<div class="spinner my-8"></div>';
+  const d=document.getElementById('gameResult');d.innerHTML=loadingBox('Building your challenge');
   try{
     const sid=await ensureSession();const r=await api('/api/learning/game',{method:'POST',body:JSON.stringify({session_id:sid,game_type:'science_hunt',concept})});
-    d.innerHTML=`<div class="card p-5 stack fade-up"><h3 class="text-lg">Challenge</h3><p class="text-sm dim">${esc(r.challenge)}</p>${r.hints?.length?`<div><span class="text-xs muted">Hints:</span><div class="stack-sm mt-1">${r.hints.map((s,i)=>`<div class="card-sm p-2 text-sm accent-amber row row-top">${ic('lightbulb',14)}<span>Hint ${i+1}: ${esc(s)}</span></div>`).join('')}</div></div>`:''}${tagWithIcon('trophy','+'+(r.xp_reward||0)+' XP','amber')}</div>`;
+    const hints=(r.hints||[]).length?`<ol class="roadmap">${r.hints.map((s,i)=>`<li><span class="roadmap-key">H${i+1}</span><span>${esc(s)}</span></li>`).join('')}</ol>`:'';
+    d.innerHTML=sheet('Challenge', 'Science Hunt',
+      tagWithIcon('trophy','+'+(r.xp_reward||0)+' XP','amber'),
+      sheetSec('Your mission', `<p>${esc(r.challenge||'')}</p>`)+
+      sheetSec('Hints', hints));
     toast('+15 XP earned!');
-  }catch(e){d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>'}
+  }catch(e){d.innerHTML=errorBox(e.message)}
 }
 
 // ============ TRANSLATION ============
 async function translateText(){
   const text=document.getElementById('translateText').value.trim();if(!text)return;
   const lang=document.getElementById('translateLang').value;
-  const d=document.getElementById('translateResult');d.innerHTML='<div class="spinner my-8"></div>';
+  const d=document.getElementById('translateResult');d.innerHTML=loadingBox('Translating');
   try{
     const sid=await ensureSession();const r=await api('/api/learning/translate',{method:'POST',body:JSON.stringify({session_id:sid,text,target_language:lang})});
-    d.innerHTML=`<div class="card p-5 fade-up"><p class="text-sm dim">${esc(r.translated)}</p></div>`;
+    d.innerHTML=`<div class="answer fade-up"><span class="sheet-label">Translation · ${esc(lang)}</span>${esc(r.translated||'')}</div>`;
     toast('+5 XP earned!');
-  }catch(e){d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>'}
+  }catch(e){d.innerHTML=errorBox(e.message)}
 }
 
 // ============ ENGLISH ============
@@ -751,12 +889,12 @@ let englishMode='explain';
 function setEnglishMode(mode,btn){englishMode=mode;document.querySelectorAll('#englishModes .mode-pill').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));}
 async function englishHelp(){
   const text=document.getElementById('englishText').value.trim();if(!text)return;
-  const d=document.getElementById('englishResult');d.innerHTML='<div class="spinner my-8"></div>';
+  const d=document.getElementById('englishResult');d.innerHTML=loadingBox('Working on it');
   try{
     const sid=await ensureSession();const r=await api('/api/learning/english',{method:'POST',body:JSON.stringify({session_id:sid,text,help_type:englishMode})});
-    d.innerHTML=`<div class="card p-5 fade-up"><p class="text-sm dim">${esc(r.result)}</p></div>`;
+    d.innerHTML=`<div class="answer fade-up"><span class="sheet-label">${esc(englishMode)}</span>${esc(r.result||'')}</div>`;
     toast('+5 XP earned!');
-  }catch(e){d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>'}
+  }catch(e){d.innerHTML=errorBox(e.message)}
 }
 
 // ============ PSYCHOMETRIC ============
@@ -774,7 +912,7 @@ function loadPsychState(){
   return null;
 }
 async function startPsychometric(count){
-  const d=document.getElementById('psychometricContent');d.innerHTML='<div class="spinner my-8"></div><p class="text-center text-xs muted mt-3">Preparing your assessment...</p>';
+  const d=document.getElementById('psychometricContent');d.innerHTML=loadingBox('Preparing your assessment');
   try{
     const r=await api('/api/psychometric/questions',{method:'POST'});
     const all=r.questions||[];
@@ -782,7 +920,7 @@ async function startPsychometric(count){
     psychQuestions=all.slice(0,Math.min(count,all.length));
     psychQ=0;psychAnswers=[];psychResult=null;
     savePsychState();renderPsychQ();
-  }catch(e){d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p><button onclick="showPsychIntro()" class="btn-ghost mt-3">Go Back</button>'}
+  }catch(e){d.innerHTML=errorBox(e.message)+'<button onclick="showPsychIntro()" class="btn-ghost mt-3">Go Back</button>'}
 }
 function resumePsychometric(state){
   psychQuestions=state.questions;psychAnswers=state.answers;psychQ=state.qIndex;renderPsychQ();
@@ -806,30 +944,32 @@ function selectPsychOption(idx){
 }
 async function submitPsychometric(){
   const d=document.getElementById('psychometricContent');
-  d.innerHTML='<div class="spinner my-8"></div><p class="text-center text-sm dim mt-3">Analyzing your responses...</p>';
+  d.innerHTML=loadingBox('Analyzing your responses');
   try{
     const sid=await ensureSession();const r=await api('/api/psychometric/analyze',{method:'POST',body:JSON.stringify({session_id:sid,answers:psychAnswers})});
     psychResult=r;clearPsychState();
     renderPsychResult(r);
     toast('+100 XP earned!');
   }catch(e){
-    d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p><div class="row mt-4"><button onclick="submitPsychometric()" class="btn-primary">Retry</button><button onclick="clearPsychState();showPsychIntro()" class="btn-ghost">Start Over</button></div>';
+    d.innerHTML=errorBox(e.message)+'<div class="row mt-4"><button onclick="submitPsychometric()" class="btn-primary">Retry</button><button onclick="clearPsychState();showPsychIntro()" class="btn-ghost">Start Over</button></div>';
   }
 }
 function renderPsychResult(r){
   const d=document.getElementById('psychometricContent');
+  const careers=(r.top_careers||[]).length?`<ol class="roadmap">${r.top_careers.slice(0,5).map((c,i)=>`<li><span class="roadmap-key">${String(i+1).padStart(2,'0')}</span><span><b class="strong">${esc(c.title)}</b><br><span class="text-xs dim">${esc(c.fit_reason||'')}</span>${c.beginner_project?`<br><span class="text-xs accent">Try this: ${esc(c.beginner_project)}</span>`:''}</span></li>`).join('')}</ol>`:'';
+  const skills=(r.top_careers||[]).slice(0,5).flatMap(c=>c.required_skills||[]);
+  const roadmap=(r.learning_roadmap||[]).length?`<ol class="roadmap">${r.learning_roadmap.map((s,i)=>`<li><span class="roadmap-key">${String(i+1).padStart(2,'0')}</span><span>${esc(s)}</span></li>`).join('')}</ol>`:'';
   d.innerHTML=`<div class="stack fade-up">
-      <div class="card p-5 center">
-        <span class="tile tile--lg tile--pine mx-auto mb-3">${ic('star',30)}</span>
-        <h2 class="text-xl mb-1">Great Job, ${esc(userProfile?.nickname||'Explorer')}!</h2>
-        <p class="text-sm accent strong">${esc(r.dominant_type)}</p>
-        <div class="confidence-pill">${ic('check',14)}${esc(r.confidence_score)}% Confidence</div>
-      </div>
-      <div class="card p-5"><h3 class="row mb-2">${iconBox('brain','sage')}Your Analysis</h3><p class="text-sm dim">${esc(r.reasoning)}</p></div>
-      ${r.stream_recommendation?`<div class="card p-5"><h3 class="row mb-3">${iconBox('gradCap','pine')}Recommended Stream</h3><span class="tag tag--sage" style="font-size:13.5px;padding:6px 14px">${esc(r.stream_recommendation)}</span>${r.subject_recommendations?.length?`<div class="mt-3"><p class="text-xs muted mb-2">Recommended Subjects:</p><div class="row row-wrap tight">${r.subject_recommendations.map(s=>tagWithIcon('book',esc(s),'sage')).join('')}</div></div>`:''}</div>`:''}
-      ${r.top_careers?.length?`<div class="card p-5"><h3 class="row mb-3">${iconBox('target','amber')}Top Career Matches</h3><div class="stack-sm">${r.top_careers.slice(0,5).map((c,i)=>`<div class="card-sm p-4"><h4 class="fc-title">${i+1}. ${esc(c.title)}</h4><p class="text-sm dim mt-1">${esc(c.fit_reason)}</p>${c.required_skills?.length?`<div class="row row-wrap tight mt-2">${c.required_skills.map(s=>tagWithIcon('check',esc(s),'neutral')).join('')}</div>`:''}${c.beginner_project?`<p class="text-xs accent mt-2"><span class="strong">Try this:</span> ${esc(c.beginner_project)}</p>`:''}</div>`).join('')}</div></div>`:''}
-      ${r.skill_paths?.length?`<div class="card p-5"><h3 class="row mb-2">${iconBox('book','pine')}Recommended Skill Paths</h3><div class="row row-wrap tight">${r.skill_paths.map(s=>tagWithIcon('star',esc(s),'pine')).join('')}</div></div>`:''}
-      ${r.learning_roadmap?.length?`<div class="card p-5"><h3 class="row mb-3">${iconBox('chart','amber')}Learning Roadmap</h3><ol class="roadmap">${r.learning_roadmap.map((s,i)=>`<li><span class="roadmap-key">${i+1}</span><span>${esc(s)}</span></li>`).join('')}</ol></div>`:''}
+      ${sheet('Psychometric result', r.dominant_type||'Your type',
+        `<span class="confidence-pill">${ic('check',14)}${esc(r.confidence_score)}% confidence</span>`,
+        sheetSec('Your analysis', `<p>${esc(r.reasoning||'')}</p>`))}
+      ${r.stream_recommendation?sheet('Recommended path', r.stream_recommendation,'',
+        sheetSec('Subjects to pick', tagList(r.subject_recommendations,'sage','book'))):''}
+      ${(r.top_careers||[]).length?sheet('Top career matches', (r.top_careers||[]).length+' fields that fit you','',
+        careers+sheetSec('Skills they need', tagList([...new Set(skills)],'pine','check'))):''}
+      ${(r.skill_paths||[]).length?sheet('Skill paths', 'What to learn next','',
+        sheetSec('Paths', tagList(r.skill_paths,'pine','star'))):''}
+      ${roadmap?sheet('Learning roadmap', 'Step by step','', roadmap):''}
       <p class="disclaimer center">This guidance is based on your responses — the final decision is always yours.</p>
       <button onclick="clearPsychState();psychResult=null;showPsychIntro()" class="btn-ghost">Back to Assessment Home</button>
     </div>`;
@@ -844,7 +984,7 @@ async function showPsychIntro(){
     <div class="card intro-hero">
       <span class="tile tile--lg tile--pine mx-auto">${ic('brain',30)}</span>
       <h2 class="mt-3">Hey ${esc(userProfile?.nickname||'Explorer')}!</h2>
-      <p class="intro-copy mt-2">Discover what makes you <span class="accent strong">you</span>. This assessment identifies your strengths, interests, and careers that match your unique personality — across <span class="strong" style="color:var(--sage)">all streams</span>.</p>
+      <p class="intro-copy mt-2">Discover what makes you <span class="accent strong">you</span>. This assessment identifies your strengths, interests, and careers that match your unique personality — across all streams.</p>
       <div class="intro-actions">
         ${state?`<button onclick="resumePsychometric(loadPsychState())" class="btn-primary">Resume Assessment (Q${state.qIndex+1} of ${state.questions.length})</button>`:''}
         <button onclick="startPsychometric(5)" class="btn-primary">${state?'Restart Quick Assessment':'Quick Assessment — 5 Questions'}</button>
@@ -852,11 +992,11 @@ async function showPsychIntro(){
         ${latest?`<button onclick="renderPsychResult(psychLastResult)" class="btn-ghost">View My Last Result</button>`:''}
       </div>
     </div>
-    <div class="grid-2">
-      <div class="card p-3 center"><span class="tile tile--sm tile--outline mx-auto mb-1">${ic('chart',16)}</span><p class="fc-title">5 or 25 Questions</p><p class="fc-desc">Quick or full assessment</p></div>
-      <div class="card p-3 center"><span class="tile tile--sm tile--outline mx-auto mb-1">${ic('target',16)}</span><p class="fc-title">All Streams</p><p class="fc-desc">Science-Comm-Arts</p></div>
-      <div class="card p-3 center"><span class="tile tile--sm tile--outline mx-auto mb-1">${ic('brain',16)}</span><p class="fc-title">Deep Insight</p><p class="fc-desc">RIASEC+Traits</p></div>
-      <div class="card p-3 center"><span class="tile tile--sm tile--outline mx-auto mb-1">${ic('trophy',16)}</span><p class="fc-title">+100 XP</p><p class="fc-desc">On completion</p></div>
+    <div class="masthead-readout" style="justify-content:center">
+      <span><b>05</b> or <b>25</b> questions</span><span class="ro-sep">/</span>
+      <span>All streams</span><span class="ro-sep">/</span>
+      <span>RIASEC + traits</span><span class="ro-sep">/</span>
+      <span><b>+100</b> XP</span>
     </div>`;
 }
 
@@ -871,32 +1011,28 @@ new MutationObserver(()=>{
 // ============ HOMEWORK HELP ============
 async function askHomeworkHelp(){
   const text=document.getElementById('hwText').value.trim();if(!text)return;
-  const d=document.getElementById('hwResult');d.innerHTML='<div class="spinner my-8"></div>';
-  try{const sid=await ensureSession();const r=await api('/api/chat',{method:'POST',body:JSON.stringify({session_id:sid,message:text,mode:'inquiry'})});d.innerHTML=`<div class="card p-5 fade-up"><p class="text-sm dim">${esc(r.reply)}</p></div>`}
-  catch(e){d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>'}
+  const d=document.getElementById('hwResult');d.innerHTML=loadingBox('Working through it');
+  try{const sid=await ensureSession();const r=await api('/api/chat',{method:'POST',body:JSON.stringify({session_id:sid,message:text,mode:'inquiry'})});d.innerHTML=answerBox(r.reply)}
+  catch(e){d.innerHTML=errorBox(e.message)}
 }
 async function quickExamQuestion(q){
-  const d=document.getElementById('examPrepResult');d.innerHTML='<div class="spinner my-8"></div>';
-  try{const sid=await ensureSession();const r=await api('/api/chat',{method:'POST',body:JSON.stringify({session_id:sid,message:q,mode:'inquiry'})});d.innerHTML=`<div class="card p-5 fade-up"><p class="text-sm dim">${esc(r.reply)}</p></div>`}
-  catch(e){d.innerHTML='<p class="error-box">Error: '+esc(e.message)+'</p>'}
+  const d=document.getElementById('examPrepResult');d.innerHTML=loadingBox('Generating practice questions');
+  try{const sid=await ensureSession();const r=await api('/api/chat',{method:'POST',body:JSON.stringify({session_id:sid,message:q,mode:'inquiry'})});d.innerHTML=answerBox(r.reply)}
+  catch(e){d.innerHTML=errorBox(e.message)}
 }
 
 // ============ STUDY PLANS ============
 function fmtWhen(s){return String(s||'').replace('T',' ').slice(0,16)}
 function planCard(p){
-  const sched=(p.daily_schedule||[]).map(b=>`<div class="card-sm p-3 row row-top"><div class="plan-block">${esc(b.block)}</div><div class="grow"><div class="text-sm strong">${esc(b.activity)}</div>${b.subject?`<div class="text-xs muted mt-1">${esc(b.subject)}</div>`:''}</div></div>`).join('');
-  const weekly=(p.weekly_focus||[]).map(w=>`<div class="row row-top tight"><span class="tag tag--neutral shrink-0">${esc(w.day)}</span><span class="text-xs dim">${esc(w.focus)}</span></div>`).join('');
+  const sched=(p.daily_schedule||[]).map(b=>`<li><span class="plan-block">${esc(b.block)}</span><span><b class="strong">${esc(b.activity)}</b>${b.subject?`<br><span class="text-xs muted">${esc(b.subject)}</span>`:''}</span></li>`).join('');
+  const weekly=(p.weekly_focus||[]).map(w=>`<li><span class="roadmap-key">${esc(w.day.slice(0,3).toUpperCase())}</span><span>${esc(w.focus)}</span></li>`).join('');
   const tips=(p.tips||[]).map(t=>`<li class="text-xs dim">${esc(t)}</li>`).join('');
-  return `<div class="card p-5 stack fade-up">
-    <div class="row row-top" style="justify-content:space-between">
-      <div class="grow"><h3 class="text-lg">${esc(p.title||'Study Plan')}</h3>
-      <p class="text-xs muted mt-1">${esc(p.goal||'')}${p.hours_per_day?' &middot; '+esc(p.hours_per_day)+' hrs/day':''}</p></div>
-      ${p.id?tagWithIcon('calendar',fmtWhen(p.created_at),'pine'):''}
-    </div>
-    ${sched?`<div><p class="text-xs muted mb-1">Daily schedule</p><div class="stack-sm">${sched}</div></div>`:''}
-    ${weekly?`<div><p class="text-xs muted mb-1">Weekly focus</p><div class="stack-sm">${weekly}</div></div>`:''}
-    ${tips?`<div><p class="text-xs muted mb-1">Tips</p><ul class="note-list">${tips}</ul></div>`:''}
-  </div>`;
+  return sheet('Study plan',p.title||'Study plan',
+    `${p.id?tagWithIcon('calendar',fmtWhen(p.created_at),'pine'):''}${p.hours_per_day?tagWithIcon('plan',esc(p.hours_per_day)+' hrs/day','neutral'):''}${p.goal?tagWithIcon('target',esc(p.goal),'amber'):''}`,
+    sheetSec('Daily schedule',sched?`<ol class="roadmap">${sched}</ol>`:'')+
+    sheetSec('Weekly focus',weekly?`<ol class="roadmap">${weekly}</ol>`:'')+
+    sheetSec('Tips',tips?`<ul class="ok-list">${tips}</ul>`:'')
+  );
 }
 async function generateStudyPlan(){
   const goalEl=document.getElementById('studyPlanGoal');
@@ -904,19 +1040,19 @@ async function generateStudyPlan(){
   const hours=parseInt(document.getElementById('studyPlanHours').value||'2',10);
   if(!goal)return toast('Describe your study goal first','error');
   const btn=document.getElementById('studyPlanBtn');const d=document.getElementById('studyPlanResult');
-  btn.disabled=true;d.innerHTML='<div class="spinner my-8"></div>';
+  btn.disabled=true;d.innerHTML=loadingBox('Building your plan');
   try{
     const sid=await ensureSession();
     const r=await api('/api/growth/study-plan',{method:'POST',body:JSON.stringify({session_id:sid,goal,hours_per_day:hours})});
     d.innerHTML=planCard(r);toast('+10 XP earned!');
     loadStudyPlans();
-  }catch(e){d.innerHTML=`<p class="error-box">Error: ${esc(e.message)}</p>`}
+  }catch(e){d.innerHTML=errorBox(e.message)}
   finally{btn.disabled=false;}
 }
 async function loadStudyPlans(){
   const d=document.getElementById('studyPlansContent');if(!d)return;
   if(!sessionId){d.innerHTML='<p class="text-xs muted">Log in to see your saved plans.</p>';return}
-  d.innerHTML='<div class="spinner my-6"></div>';
+  d.innerHTML=loadingBox('Loading');
   try{
     const plans=await api('/api/growth/study-plans/'+sessionId);
     d.innerHTML=plans.length?plans.map(planCard).join(''):'<p class="text-xs muted">No saved plans yet &mdash; build your first one above.</p>';
@@ -928,55 +1064,47 @@ let resourceCache=null;
 async function loadResources(){
   const d=document.getElementById('resourcesContent');if(!d)return;
   if(d.dataset.loaded==='1')return;
-  d.innerHTML='<div class="spinner my-6"></div>';
+  d.innerHTML=loadingBox('Loading');
   try{
     const list=await api('/api/growth/resources');
     resourceCache={};list.forEach(a=>resourceCache[a.id]=a);
     d.dataset.loaded='1';
-    d.innerHTML=(list||[]).map(a=>`<button onclick="openResource('${a.id}')" class="card-sm p-3 feature-card row row-top">${iconBox(a.icon||'book','pine')}<div class="grow left"><div class="text-xs accent strong">${esc(a.category)}</div><div class="fc-title mt-1">${esc(a.title)}</div><p class="fc-desc">${esc(a.summary)}</p></div></button>`).join('');
+    d.innerHTML=(list||[]).map((a,i)=>indexRow(i,a.title,{icon:a.icon||'book',desc:a.summary,meta:a.category,onclick:`openResource('${a.id}')`})).join('');
   }catch(e){d.dataset.loaded='';d.innerHTML=`<p class="text-xs error-text">Could not load articles: ${esc(e.message)}</p>`}
 }
 async function openResource(id){
   const box=document.getElementById('resourceArticle');if(!box)return;
-  box.innerHTML='<div class="spinner my-6"></div>';
+  box.innerHTML=loadingBox('Opening article');
   try{
     if(!resourceCache){const list=await api('/api/growth/resources');resourceCache={};list.forEach(a=>resourceCache[a.id]=a)}
     const a=resourceCache[id];
     if(!a)throw new Error('Article not found');
-    box.innerHTML=`<div class="card p-5 stack fade-up">
-      <div class="row row-top" style="justify-content:space-between">
-        <div class="grow"><p class="text-xs accent strong">${esc(a.category)}</p><h3 class="mt-1">${esc(a.title)}</h3></div>
-        <button onclick="document.getElementById('resourceArticle').innerHTML=''" class="btn-ghost shrink-0" style="width:auto;padding:7px 14px;font-size:12px">Close</button>
-      </div>
-      <div class="article-body">${(a.body||[]).map(p=>`<p>${esc(p)}</p>`).join('')}</div>
-    </div>`;
+    box.innerHTML=sheet('Knowledge hub',a.title,tagWithIcon('book',esc(a.category),'pine'),
+      `<div class="article-body">${(a.body||[]).map(p=>`<p>${esc(p)}</p>`).join('')}</div>`+
+      `<button onclick="document.getElementById('resourceArticle').innerHTML=''" class="btn-ghost mt-3">Close article</button>`);
     if(box.scrollIntoView)box.scrollIntoView({behavior:'smooth',block:'nearest'});
-  }catch(e){box.innerHTML=`<p class="error-box">Error: ${esc(e.message)}</p>`}
+  }catch(e){box.innerHTML=errorBox(e.message)}
 }
 
 // ============ PROFILE BUILDER ============
 function profileBody(r,fresh){
-  const comps=(r.competitions||[]).map(c=>`<div class="card-sm p-4"><div class="row tight">${iconBox('trophy','amber')}<h4 class="fc-title grow">${esc(c.name)}</h4></div><p class="text-xs dim mt-2">${esc(c.why)}</p>${c.when?`<p class="text-xs accent mt-1">When: ${esc(c.when)}</p>`:''}</div>`).join('');
-  const exams=(r.entrance_exams||[]).map(c=>`<div class="card-sm p-4"><div class="row tight">${iconBox('target','sage')}<h4 class="fc-title grow">${esc(c.name)}</h4></div><p class="text-xs dim mt-2">${esc(c.purpose)}</p>${c.when_to_start?`<p class="text-xs accent mt-1">Start: ${esc(c.when_to_start)}</p>`:''}</div>`).join('');
-  const unis=(r.university_goals||[]).map(c=>`<div class="card-sm p-4 row row-top tight">${iconBox('gradCap','pine')}<div class="grow"><h4 class="fc-title">${esc(c.path)}</h4><p class="text-xs dim mt-1">${esc(c.note)}</p></div></div>`).join('');
-  const skills=(r.skill_bets||[]).map(s=>tagWithIcon('star',esc(s),'amber')).join('');
-  return `<div class="card p-5 stack fade-up">
-    <div class="row row-wrap tight">
-      ${fresh?tagWithIcon('check','Fresh recommendations','sage'):''}
-      ${r.used_psychometric?tagWithIcon('brain','Built with your psychometric result','neutral'):tagWithIcon('compass','Built from your interests & goals','pine')}
-      ${r.id?tagWithIcon('calendar',fmtWhen(r.created_at),'neutral'):''}
-    </div>
-    ${comps?`<div><p class="text-xs muted mb-1">Competitions worth a look</p><div class="stack-sm">${comps}</div></div>`:''}
-    ${exams?`<div><p class="text-xs muted mb-1">Entrance exams</p><div class="stack-sm">${exams}</div></div>`:''}
-    ${unis?`<div><p class="text-xs muted mb-1">University & path goals</p><div class="stack-sm">${unis}</div></div>`:''}
-    ${skills?`<div><p class="text-xs muted mb-1">Skills to bet on</p><div class="row row-wrap tight">${skills}</div></div>`:''}
-    ${r.disclaimer?`<p class="disclaimer">${esc(r.disclaimer)}</p>`:''}
-  </div>`;
+  const comps=(r.competitions||[]).map(c=>`<div class="sheet-sec" style="padding-top:10px"><div class="index-title">${esc(c.name)}</div><p class="mt-1">${esc(c.why)}</p>${c.when?`<p class="text-xs accent mt-1">When: ${esc(c.when)}</p>`:''}</div>`).join('');
+  const exams=(r.entrance_exams||[]).map(c=>`<div class="sheet-sec" style="padding-top:10px"><div class="index-title">${esc(c.name)}</div><p class="mt-1">${esc(c.purpose)}</p>${c.when_to_start?`<p class="text-xs accent mt-1">Start: ${esc(c.when_to_start)}</p>`:''}</div>`).join('');
+  const unis=(r.university_goals||[]).map(c=>`<div class="sheet-sec" style="padding-top:10px"><div class="index-title">${esc(c.path)}</div><p class="mt-1">${esc(c.note)}</p></div>`).join('');
+  const skills=(r.skill_bets||[]).length?`<div class="sheet-tags">${r.skill_bets.map(s=>tagWithIcon('star',esc(s),'amber')).join('')}</div>`:'';
+  const meta=`${fresh?tagWithIcon('check','Fresh recommendations','sage'):''}${r.used_psychometric?tagWithIcon('brain','With psychometric result','neutral'):tagWithIcon('compass','From interests & goals','pine')}${r.id?tagWithIcon('calendar',fmtWhen(r.created_at),'neutral'):''}`;
+  return sheet('Profile recommendations','Built for you',meta,
+    sheetSec('Competitions worth a look',comps)+
+    sheetSec('Entrance exams',exams)+
+    sheetSec('University & path goals',unis)+
+    sheetSec('Skills to bet on',skills)+
+    (r.disclaimer?`<p class="disclaimer mt-3">${esc(r.disclaimer)}</p>`:'')
+  );
 }
 async function initProfileBuilder(){
   const d=document.getElementById('profileContent');if(!d)return;
   if(!sessionId){d.innerHTML='<p class="text-xs muted">Log in to see saved recommendations.</p>';return}
-  d.innerHTML='<div class="spinner my-6"></div>';
+  d.innerHTML=loadingBox('Loading');
   try{
     const r=await api('/api/growth/profile/'+sessionId);
     d.innerHTML=(!r||!r.id)?'<p class="text-xs muted">No saved recommendations yet &mdash; add your interests and goals above.</p>':'<span class="label">Last saved recommendations</span>'+profileBody(r,false);
@@ -988,13 +1116,13 @@ async function buildProfile(){
   const useP=document.getElementById('profileUsePsych').checked;
   if(!interests.length&&!goals.length)return toast('Add at least one interest or goal','error');
   const btn=document.getElementById('profileBtn');const d=document.getElementById('profileResult');
-  btn.disabled=true;d.innerHTML='<div class="spinner my-8"></div>';
+  btn.disabled=true;d.innerHTML=loadingBox('Working');
   try{
     const sid=await ensureSession();
     const r=await api('/api/growth/profile',{method:'POST',body:JSON.stringify({session_id:sid,interests,goals,use_psychometric:useP})});
     d.innerHTML=profileBody(r,true);toast('+15 XP earned!');
     initProfileBuilder();
-  }catch(e){d.innerHTML=`<p class="error-box">Error: ${esc(e.message)}</p>`}
+  }catch(e){d.innerHTML=errorBox(e.message)}
   finally{btn.disabled=false;}
 }
 
@@ -1015,7 +1143,7 @@ function renderBreathSteps(){
 function renderWellnessTips(){
   const d=document.getElementById('wellnessTips');if(!d)return;
   const tips=(wellnessData&&wellnessData.stress_tips)||[];
-  d.innerHTML=tips.length?tips.map(t=>`<div class="card-sm p-3 row row-top tight"><span class="accent shrink-0 mt-1">${ic('check',14)}</span><span class="text-sm dim grow">${esc(t)}</span></div>`).join(''):'<p class="text-xs muted">Tips could not be loaded.</p>';
+  d.innerHTML=tips.length?`<ul class="ok-list">${tips.map(t=>`<li>${ic('check',14)}<span>${esc(t)}</span></li>`).join('')}</ul>`:'<p class="text-xs muted">Tips could not be loaded.</p>';
 }
 async function initWellness(){
   if(!wellnessData){
@@ -1104,20 +1232,20 @@ function parentReportBody(r){
 async function generateParentReport(){
   const btn=document.getElementById('parentReportBtn');const d=document.getElementById('parentReportResult');
   if(!d)return;
-  btn.disabled=true;d.innerHTML='<div class="spinner my-8"></div>';
+  btn.disabled=true;d.innerHTML=loadingBox('Working');
   try{
     const sid=await ensureSession();
     const r=await api('/api/growth/parent-report/'+sid,{method:'POST'});
     d.innerHTML=parentReportBody(r);
     toast('Report generated');
     loadParentReport();
-  }catch(e){d.innerHTML=`<p class="error-box">Error: ${esc(e.message)}</p>`}
+  }catch(e){d.innerHTML=errorBox(e.message)}
   finally{btn.disabled=false;}
 }
 async function loadParentReport(){
   const d=document.getElementById('parentReportList');if(!d)return;
   if(!sessionId){d.innerHTML='<p class="text-xs muted">Log in to see saved reports.</p>';return}
-  d.innerHTML='<div class="spinner my-4"></div>';
+  d.innerHTML=loadingBox('Loading saved report');
   try{
     const r=await api('/api/growth/parent-report/'+sessionId);
     d.innerHTML=(!r||!r.id)?'<p class="text-xs muted">No saved report yet &mdash; generate one above.</p>':parentReportBody(r);
@@ -1127,7 +1255,7 @@ async function loadParentReport(){
 // ============ TEACHER DASHBOARD ============
 async function loadTeacherDashboard(){
   const d=document.getElementById('teacherContent');if(!d)return;
-  d.innerHTML='<div class="spinner my-6"></div>';
+  d.innerHTML=loadingBox('Loading');
   try{
     const t=await api('/api/growth/teacher-overview');
     const kpis=[
@@ -1157,5 +1285,5 @@ async function loadTeacherDashboard(){
       <div class="card p-5"><h3 class="mb-3">Most scanned topics</h3><div class="stack-sm">${topics}</div></div>
       <p class="source-note">Average XP per student: <span class="accent strong">${esc(String(t.average_xp||0))}</span>. Snapshot generated ${esc(fmtWhen(t.generated_at))}.</p>
     </div>`;
-  }catch(e){d.innerHTML=`<p class="error-box">Could not load the dashboard: ${esc(e.message)}</p>`}
+  }catch(e){d.innerHTML=errorBox('Could not load the dashboard — '+e.message)}
 }

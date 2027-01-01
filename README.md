@@ -17,7 +17,7 @@ email or issue, rotate it before deploying.
 
 ## Screenshot
 
-![Scope web app — sidebar, welcome screen and quick demo](docs/screenshots/scope-app.png)
+![Scope web app — editorial home with numbered tool index](docs/screenshots/scope-app.png)
 
 ## Awards & recognition
 
@@ -181,6 +181,32 @@ non-streaming API.
 AI results are always validated before storage or display. Where an AI call cannot be
 made, features either degrade with a clear message or use a labelled non-AI fallback;
 nothing is faked.
+
+---
+
+## Design
+
+The interface follows a **Field Manual** direction — editorial typography meeting
+industrial instrumentation. Typography carries the hierarchy; decoration does not.
+
+- **Type does the work.** Fraunces for display headings, Public Sans for body text,
+  IBM Plex Mono for labels, numbering and status lines. All three are vendored locally,
+  so the app renders identically offline.
+- **An index, not a card grid.** Tools, articles and results are numbered rows
+  separated by hairline rules. AI answers render as document sheets with
+  kicker / head / rule sections; short answers render as a single pull quote.
+- **Scanning reads as instrumentation.** Textbook and chapter scans open into a dark
+  viewfinder with corner brackets, a mono status line (`● READY`, `SCANNING`), numbered
+  capture steps and a scan-line sweep while reading — a tool, not a chat card.
+- **One accent, used sparingly.** Paper `#F2EFE8`, ink, pine `#125048` and amber
+  `#A85A08`; brick red is reserved for errors. No gradients, glows or glass effects.
+- **A separate 320×480 composition** for the Pi display: bottom navigation, stacked
+  viewfinder actions, touch-sized targets and a re-flowed single column — not a
+  shrunken desktop layout.
+
+Loading, empty and error states are designed surfaces (mono status lines, plain-language
+errors with a left rule), and motion is limited to purposeful feedback with
+`prefers-reduced-motion` respected.
 
 ---
 
