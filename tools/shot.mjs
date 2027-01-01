@@ -6,10 +6,11 @@ import path from 'node:path';
 import os from 'node:os';
 
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const BASE = 'http://127.0.0.1:8000';
+const BASE = process.env.SCOPE_BASE || 'http://127.0.0.1:8000';
 const mode = process.argv[2] || 'desktop';
+const theme = process.env.SCOPE_THEME === 'dark' ? 'dark' : 'light';
 const pages = (process.argv[3] || 'login,home,study,exams,more,scan-textbook,chapter-summary,chat,psychometric-test,study-plans,resources,wellness').split(',');
-const OUT = path.join(os.tmpdir(), 'opencode', 'scope-qa', mode);
+const OUT = path.join(os.tmpdir(), 'opencode', 'scope-qa', mode + (theme === 'dark' ? '-dark' : ''));
 fs.mkdirSync(OUT, { recursive: true });
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -107,7 +108,7 @@ for (let i = 0; i < 40; i++) {
   try { const ok = await cdp.evalJs(`location.origin`); if (ok && ok !== 'null' && ok.includes('127.0.0.1')) break; } catch {}
   await sleep(250);
 }
-await cdp.evalJs(`localStorage.setItem('scope_user', JSON.stringify({name:'Aarav',class:10,location:'New Delhi',curriculum:'cbse',nickname:'Ace Aarav',created_at:new Date().toISOString()})); localStorage.removeItem('scope_display_mode'); ${mode === 'portrait' ? "localStorage.setItem('scope_display_mode','portrait');" : ''} location.reload(); 'ok'`);
+await cdp.evalJs(`localStorage.setItem('scope_user', JSON.stringify({name:'Aarav',class:10,location:'New Delhi',curriculum:'cbse',nickname:'Ace Aarav',created_at:new Date().toISOString()})); localStorage.removeItem('scope_display_mode'); localStorage.setItem('scope_theme','${theme}'); ${mode === 'portrait' ? "localStorage.setItem('scope_display_mode','portrait');" : ''} location.reload(); 'ok'`);
 await cdp.waitEvent('Page.loadEventFired');
 await sleep(2600); // splash (1.5s) + home loader
 
@@ -115,11 +116,11 @@ await sleep(2600); // splash (1.5s) + home loader
 // stale emulation state producing a wrong-size capture).
 await cdp.send('Emulation.clearDeviceMetricsOverride');
 await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: mode === 'portrait' });
-const vp = await cdp.evalJs(`JSON.stringify({ w: innerWidth, h: innerHeight, pm: document.documentElement.classList.contains('portrait-mode') })`);
+const vp = await cdp.evalJs(`JSON.stringify({ w: innerWidth, h: innerHeight, pm: document.documentElement.classList.contains('portrait-mode'), dark: document.documentElement.classList.contains('dark') })`);
 console.log('viewport', vp);
 const vpj = JSON.parse(vp);
-if (vpj.w !== w || vpj.pm !== (mode === 'portrait')) {
-  console.log('FAIL viewport mismatch — expected', w, 'portrait=' + (mode === 'portrait'));
+if (vpj.w !== w || vpj.pm !== (mode === 'portrait') || vpj.dark !== (theme === 'dark')) {
+  console.log('FAIL viewport/theme mismatch — expected', w, 'portrait=' + (mode === 'portrait'), 'dark=' + (theme === 'dark'));
   process.exit(1);
 }
 

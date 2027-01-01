@@ -624,6 +624,36 @@ function toggleDisplayMode(){
 }
 setDisplayMode(document.documentElement.classList.contains('portrait-mode'));
 
+// ============ THEME (light <-> dark) ============
+const THEME_ICONS={
+  light:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  dark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+};
+function isDark(){return document.documentElement.classList.contains('dark')}
+function syncThemeBtn(){
+  const dark=isDark();
+  const btn=document.getElementById('themeToggle');if(!btn)return;
+  btn.setAttribute('aria-pressed',String(dark));
+  const label=dark?'Light':'Dark';
+  btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');
+  btn.title=btn.getAttribute('aria-label');
+  document.getElementById('themeToggleLabel').textContent=label;
+  document.getElementById('themeToggleIcon').innerHTML=dark?THEME_ICONS.light:THEME_ICONS.dark;
+}
+function setTheme(dark){
+  document.documentElement.classList.toggle('dark',dark);
+  try{localStorage.setItem('scope_theme',dark?'dark':'light')}catch(e){}
+  syncThemeBtn();
+}
+function toggleTheme(){setTheme(!isDark())}
+syncThemeBtn();
+// Follow live system changes until the user picks a side explicitly.
+try{
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{
+    if(!localStorage.getItem('scope_theme')){document.documentElement.classList.toggle('dark',e.matches);syncThemeBtn()}
+  });
+}catch(e){}
+
 // ============ SCAN TEXTBOOK ============
 // Rebuild the viewfinder (idle state) after a scan finishes.
 function scanTbZone(){

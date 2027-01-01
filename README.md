@@ -207,6 +207,11 @@ industrial instrumentation. Typography carries the hierarchy; decoration does no
 - **A controlled palette.** Paper `#F2EFE8`, ink, pine `#125048`, amber `#A85A08`,
   sage `#3F6B4E`; brick red is reserved for errors. No gradients, glows or glass
   effects — colour marks categories, it does not decorate.
+- **Light and dark, both designed.** The dark theme is a full re-tone — warm
+  near-black paper, lifted ink, re-mixed tinted chips, lightened accent text —
+  not an inverted palette; the viewfinder stays dark in both. The system
+  preference is followed until you pick a side with the sun/moon toggle, and
+  the choice is persisted.
 - **A separate 320×480 composition** for the Pi display: bottom navigation, stacked
   hero tiles, two-column tool grids, touch-sized targets and a re-flowed single column
   — not a shrunken desktop layout.
