@@ -111,6 +111,18 @@ await cdp.evalJs(`localStorage.setItem('scope_user', JSON.stringify({name:'Aarav
 await cdp.waitEvent('Page.loadEventFired');
 await sleep(2600); // splash (1.5s) + home loader
 
+// Re-assert the viewport after reload and verify it took (guards against a
+// stale emulation state producing a wrong-size capture).
+await cdp.send('Emulation.clearDeviceMetricsOverride');
+await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: mode === 'portrait' });
+const vp = await cdp.evalJs(`JSON.stringify({ w: innerWidth, h: innerHeight, pm: document.documentElement.classList.contains('portrait-mode') })`);
+console.log('viewport', vp);
+const vpj = JSON.parse(vp);
+if (vpj.w !== w || vpj.pm !== (mode === 'portrait')) {
+  console.log('FAIL viewport mismatch — expected', w, 'portrait=' + (mode === 'portrait'));
+  process.exit(1);
+}
+
 for (const p of pages) {
   try {
     let active = 'none';

@@ -95,7 +95,8 @@ if (VW) {
 }
 await cdp.send('Page.navigate', { url: BASE });
 await sleep(2500);
-await cdp.evalJs(`localStorage.setItem('scope_user', JSON.stringify({name:'Aarav',class:10,location:'New Delhi',curriculum:'cbse',nickname:'Ace Aarav',created_at:new Date().toISOString()})); localStorage.removeItem('scope_display_mode'); location.reload(); 'ok'`);
+const portrait = process.env.SCOPE_PORTRAIT === '1' || (VW && VW <= 500);
+await cdp.evalJs(`localStorage.setItem('scope_user', JSON.stringify({name:'Aarav',class:10,location:'New Delhi',curriculum:'cbse',nickname:'Ace Aarav',created_at:new Date().toISOString()})); localStorage.removeItem('scope_display_mode'); ${portrait ? "localStorage.setItem('scope_display_mode','portrait');" : ''} location.reload(); 'ok'`);
 await sleep(2500);
 if (nav) { await cdp.evalJs(`navigate('${nav}'); 'ok'`); await sleep(1500); }
 const out = await cdp.evalJs(expr);

@@ -428,6 +428,145 @@ select option { background: #ffffff; color: var(--ink); }
 .feature-card.center .fc-title { margin-top: 8px; }
 .feature-card .fc-arrow { width: 16px; height: 16px; flex-shrink: 0; color: var(--line-2); }
 
+/* ---------- Visual navigation: hero tiles, tool tiles, tints ---------- */
+/* Soft tint variants — icon chips that carry the group colour. */
+.tile--t-pine  { background: var(--pine-100);  color: var(--pine-600); border-color: var(--pine-200); }
+.tile--t-amber { background: var(--amber-100); color: var(--amber);    border-color: var(--amber-200); }
+.tile--t-sage  { background: var(--sage-100);  color: var(--sage);     border-color: var(--sage-200); }
+.tile--t-brick { background: var(--brick-100); color: var(--brick);    border-color: var(--brick-200); }
+.tile--t-ink   { background: var(--paper-3);   color: var(--ink);      border-color: var(--line-2); }
+
+/* Coloured icon boxes (page headers, contextual rows) */
+.icon-box--pine  { background: var(--pine-100);  color: var(--pine-600); border-color: var(--pine-200); }
+.icon-box--amber { background: var(--amber-100); color: var(--amber);    border-color: var(--amber-200); }
+.icon-box--sage  { background: var(--sage-100);  color: var(--sage);     border-color: var(--sage-200); }
+.icon-box--brick { background: var(--brick-100); color: var(--brick);    border-color: var(--brick-200); }
+.icon-box--ink   { background: var(--paper-3);   color: var(--ink);      border-color: var(--line-2); }
+
+/* Hero pair — the two primary ways into SCOPE */
+.hero-pair {
+  display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px;
+}
+@media (max-width: 700px) { .hero-pair { grid-template-columns: minmax(0, 1fr); } }
+.hero-tile {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 6px;
+  width: 100%; min-height: 176px;
+  padding: 20px 22px 20px;
+  text-align: left; cursor: pointer;
+  border-radius: var(--r-lg); border: 1px solid transparent;
+  color: #f7f5ef;
+  transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.3, 1), filter 0.18s;
+}
+.hero-tile--pine  { background: var(--pine);  border-color: var(--pine-600); }
+.hero-tile--amber { background: var(--amber); border-color: #8a4a06; }
+.hero-tile:hover { transform: translateY(-3px); filter: brightness(1.05); }
+.hero-tile:active { transform: translateY(0) scale(0.99); }
+.hero-tile:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.hero-tile .ht-kicker {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+  letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.85;
+  display: inline-flex; align-items: center; gap: 7px;
+  position: relative; z-index: 1;
+}
+.hero-tile .ht-kicker .ht-dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; opacity: 0.9; }
+.hero-tile .ht-copy { margin-top: auto; position: relative; z-index: 1; display: flex; flex-direction: column; gap: 7px; }
+.hero-tile .ht-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hero-tile h3 {
+  font-family: var(--font-display); font-size: 25px; font-weight: 600;
+  letter-spacing: -0.01em; line-height: 1.1;
+}
+.hero-tile p { font-size: 13px; line-height: 1.5; opacity: 0.9; max-width: 42ch; }
+.hero-tile .ht-arrow {
+  width: 32px; height: 32px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border: 1px solid rgba(247, 245, 239, 0.45); border-radius: 999px;
+  transition: transform 0.18s, background 0.18s;
+}
+.hero-tile .ht-arrow svg { width: 15px; height: 15px; }
+.hero-tile:hover .ht-arrow { transform: translateX(3px); background: rgba(247, 245, 239, 0.16); }
+.hero-tile .ht-ghost {
+  position: absolute; right: -18px; top: 50%; transform: translateY(-50%);
+  opacity: 0.13; pointer-events: none; z-index: 0;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.hero-tile .ht-ghost svg { width: 122px; height: 122px; stroke-width: 1.5; }
+.hero-tile:hover .ht-ghost { transform: translateY(-50%) scale(1.07); }
+/* Viewfinder corners on the scan hero — it previews the workspace inside */
+.hero-tile--scan::before, .hero-tile--scan::after {
+  content: ""; position: absolute; width: 20px; height: 20px;
+  border: 2px solid rgba(247, 245, 239, 0.55); pointer-events: none; z-index: 1;
+}
+.hero-tile--scan::before { top: 10px; left: 10px; border-right: 0; border-bottom: 0; }
+.hero-tile--scan::after { bottom: 10px; right: 10px; border-left: 0; border-top: 0; }
+.hero-tile--scan .ht-kicker { padding-left: 18px; }
+
+/* Tool tiles — the feature grid */
+.tile-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 10px;
+}
+.tool-tile {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  padding: 15px 15px 16px; min-height: 128px;
+  background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r);
+  cursor: pointer; text-align: left;
+  transition: transform 0.16s cubic-bezier(0.2, 0.7, 0.3, 1),
+    border-color 0.16s, background 0.16s, box-shadow 0.16s;
+}
+.tool-tile:hover {
+  transform: translateY(-2px); border-color: var(--ink); background: #fff;
+  box-shadow: 0 10px 18px -14px rgba(23, 32, 28, 0.45);
+}
+.tool-tile:active { transform: translateY(0) scale(0.99); background: var(--paper-2); }
+.tool-tile:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+.tool-tile .tile { transition: transform 0.16s cubic-bezier(0.2, 0.7, 0.3, 1); }
+.tool-tile:hover .tile { transform: scale(1.09); }
+.tool-tile:active .tile { transform: scale(1); }
+.tt-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tt-title {
+  font-family: var(--font-display); font-size: 16px; font-weight: 600;
+  color: var(--ink); line-height: 1.2; letter-spacing: -0.005em;
+}
+.tt-desc {
+  font-size: 12.5px; color: var(--ink-3); line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tt-arrow {
+  position: absolute; top: 12px; right: 12px;
+  width: 15px; height: 15px; color: var(--line-2);
+  opacity: 0; transform: translateX(-4px);
+  transition: opacity 0.16s, transform 0.16s, color 0.16s;
+}
+.tool-tile:hover .tt-arrow { opacity: 1; transform: none; color: var(--ink); }
+/* Larger variant for the shortcut row */
+.tool-tile.is-lg { min-height: 158px; padding: 18px; gap: 12px; }
+.tool-tile.is-lg .tile { width: 50px; height: 50px; }
+.tool-tile.is-lg .tile svg { width: 23px; height: 23px; }
+.tool-tile.is-lg .tt-title { font-size: 18px; }
+
+/* Entrance motion for home surfaces */
+@keyframes tile-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.anim-rise { animation: tile-rise 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+
+/* Masthead: identity tile + greeting + stat chips */
+.masthead-main { display: flex; align-items: flex-start; gap: 16px; }
+.masthead-main .mh-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.masthead-main h1 { font-size: 34px; line-height: 1.1; max-width: 22ch; margin: 0; }
+.masthead-stats { display: flex; gap: 8px; flex-shrink: 0; padding-top: 4px; }
+
+/* Tip line with its lightbulb tile */
+.tip-line { display: flex; align-items: center; gap: 11px; }
+.tip-line .tip-mark {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber);
+  margin-right: 7px;
+}
+
 /* ---------- Chips / tabs ---------- */
 .tool-chip {
   display: inline-flex; align-items: center; gap: 6px;
@@ -483,9 +622,11 @@ select option { background: #ffffff; color: var(--ink); }
   display: flex; flex-direction: column; gap: 6px;
 }
 .path-num {
+  display: inline-flex; align-items: center; gap: 7px; align-self: flex-start;
   font-family: var(--font-mono); font-size: 11px; font-weight: 600;
   letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber);
 }
+.path-num svg { width: 13px; height: 13px; }
 .path-step[data-step="develop"] .path-num { color: var(--pine); }
 .path-step[data-step="succeed"] .path-num { color: var(--sage); }
 .path-step h4 { font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
@@ -949,7 +1090,7 @@ select option { background: #ffffff; color: var(--ink); }
 
 /* ---------- Footnote (home tip) ---------- */
 .foot-note {
-  display: flex; align-items: baseline; gap: 10px;
+  display: flex; align-items: center; gap: 10px;
   padding-top: 14px; border-top: 1px solid var(--line);
   font-size: 13px; color: var(--ink-2);
 }
@@ -1005,7 +1146,10 @@ select option { background: #ffffff; color: var(--ink); }
   border-bottom: 1px solid var(--line); position: relative;
   text-align: left;
 }
-.side-nav .nav-item .icon { display: none; }
+.side-nav .nav-item .icon { display: grid; place-items: center; color: var(--ink-3); transition: color 0.15s; }
+.side-nav .nav-item .icon svg { width: 17px; height: 17px; }
+.side-nav .nav-item.active .icon { color: var(--pine); }
+.side-nav .nav-item:hover .icon { color: var(--ink); }
 .side-nav .nav-item .nav-num {
   display: block; font-family: var(--font-mono); font-size: 10px;
   font-weight: 500; color: var(--ink-3); letter-spacing: 0.06em; width: 20px; flex-shrink: 0;
@@ -1134,6 +1278,31 @@ select option { background: #ffffff; color: var(--ink); }
 .portrait-mode .vf-actions { flex-direction: column; }
 .portrait-mode .vf-steps { flex-direction: column; gap: 5px; }
 .portrait-mode .index-title { font-size: 15.5px; }
+/* Feature tiles recomposed for 320x480 — own layout, not a shrunken desktop */
+.portrait-mode .hero-pair { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.portrait-mode .hero-tile { min-height: 0; padding: 13px 14px; gap: 4px; }
+.portrait-mode .hero-tile h3 { font-size: 19px; }
+.portrait-mode .hero-tile p {
+  font-size: 11.5px; line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.portrait-mode .hero-tile .ht-arrow { width: 28px; height: 28px; }
+.portrait-mode .hero-tile .ht-ghost svg { width: 88px; height: 88px; }
+.portrait-mode .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.portrait-mode .tool-tile, .portrait-mode .tool-tile.is-lg { min-height: 122px; padding: 12px; gap: 8px; }
+.portrait-mode .tool-tile .tile, .portrait-mode .tool-tile.is-lg .tile { width: 40px; height: 40px; }
+.portrait-mode .tool-tile .tile svg, .portrait-mode .tool-tile.is-lg .tile svg { width: 19px; height: 19px; }
+.portrait-mode .tool-tile.is-lg .tt-title { font-size: 15.5px; }
+.portrait-mode .tt-title { font-size: 14.5px; }
+.portrait-mode .tt-desc { font-size: 11.5px; }
+.portrait-mode .tt-arrow { display: none; }
+.portrait-mode .masthead-main { gap: 12px; flex-wrap: wrap; }
+.portrait-mode .masthead-main h1 { font-size: 23px; }
+.portrait-mode .masthead { gap: 10px; padding-bottom: 14px; }
+.portrait-mode .masthead-sub { font-size: 13px; }
+.portrait-mode .masthead-main .tile--lg { width: 50px; height: 50px; }
+.portrait-mode .masthead-main .tile--lg svg { width: 23px; height: 23px; }
+.portrait-mode .masthead-stats { width: 100%; padding-top: 0; }
 .portrait-mode .cam-panel { max-width: 100%; }
 /* Splash/auth keep their own centring inside the column */
 .portrait-mode .splash, .portrait-mode .auth-wrap { padding-top: 52px; }

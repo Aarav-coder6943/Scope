@@ -17,7 +17,7 @@ email or issue, rotate it before deploying.
 
 ## Screenshot
 
-![Scope web app — editorial home with numbered tool index](docs/screenshots/scope-app.png)
+![Scope web app — home with tutor and scanner hero, shortcut tiles and tool grid](docs/screenshots/scope-app.png)
 
 ## Awards & recognition
 
@@ -192,17 +192,24 @@ industrial instrumentation. Typography carries the hierarchy; decoration does no
 - **Type does the work.** Fraunces for display headings, Public Sans for body text,
   IBM Plex Mono for labels, numbering and status lines. All three are vendored locally,
   so the app renders identically offline.
-- **An index, not a card grid.** Tools, articles and results are numbered rows
-  separated by hairline rules. AI answers render as document sheets with
-  kicker / head / rule sections; short answers render as a single pull quote.
+- **Navigation is visual.** Every tool is a tile with a custom line icon in a tinted
+  chip — amber for study, pine for exams, sage for wellbeing — with hover lift, pressed
+  feedback and a staggered entrance. The home screen opens with a hero pair (the tutor
+  and the scanner), shortcut tiles and an XP/badge readout. Sidebar entries and page
+  headers carry their own icons so each destination is recognisable at a glance.
+  Editorial index rows remain where a list genuinely fits: Knowledge Hub articles and
+  the five study principles.
+- **AI answers are documents.** Results render as sheets with kicker / head / rule
+  sections; short answers render as a single pull quote.
 - **Scanning reads as instrumentation.** Textbook and chapter scans open into a dark
   viewfinder with corner brackets, a mono status line (`● READY`, `SCANNING`), numbered
   capture steps and a scan-line sweep while reading — a tool, not a chat card.
-- **One accent, used sparingly.** Paper `#F2EFE8`, ink, pine `#125048` and amber
-  `#A85A08`; brick red is reserved for errors. No gradients, glows or glass effects.
+- **A controlled palette.** Paper `#F2EFE8`, ink, pine `#125048`, amber `#A85A08`,
+  sage `#3F6B4E`; brick red is reserved for errors. No gradients, glows or glass
+  effects — colour marks categories, it does not decorate.
 - **A separate 320×480 composition** for the Pi display: bottom navigation, stacked
-  viewfinder actions, touch-sized targets and a re-flowed single column — not a
-  shrunken desktop layout.
+  hero tiles, two-column tool grids, touch-sized targets and a re-flowed single column
+  — not a shrunken desktop layout.
 
 Loading, empty and error states are designed surfaces (mono status lines, plain-language
 errors with a left rule), and motion is limited to purposeful feedback with

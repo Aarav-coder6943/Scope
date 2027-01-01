@@ -142,51 +142,56 @@ try{if(localStorage.getItem('scope_display_mode')==='portrait')document.document
   <div class="page-inner">
     <header id="homeHeader" class="masthead"></header>
 
+    <!-- Two primary ways in: the tutor and the scanner -->
+    <section aria-label="Start here">
+      <div id="homeHero" class="hero-pair"></div>
+    </section>
+
+    <section>
+      <div class="runhead">Shortcuts</div>
+      <div id="homeQuickActions" class="tile-grid mt-2"></div>
+    </section>
+
     <!-- DISCOVER → DEVELOP → SUCCEED (the one place this framework lives) -->
     <section aria-label="How Scope works">
       <div class="runhead">Your path through Scope</div>
       <ol class="path-grid">
         <li class="path-step" data-step="discover">
-          <span class="path-num">01 — Discover</span>
+          <span class="path-num" data-ic="compass">01 — Discover</span>
           <h4>Know your strengths</h4>
           <p>Take the psychometric test and explore what fits your personality.</p>
           <div class="path-tools">
-            <button class="tool-chip" onclick="navigate('psychometric-test')">Psychometric Test</button>
-            <button class="tool-chip" onclick="navigate('chat')">Ask the Tutor</button>
+            <button class="tool-chip" data-ic="brain" onclick="navigate('psychometric-test')">Psychometric Test</button>
+            <button class="tool-chip" data-ic="chat" onclick="navigate('chat')">Ask the Tutor</button>
           </div>
         </li>
         <li class="path-step" data-step="develop">
-          <span class="path-num">02 — Develop</span>
+          <span class="path-num" data-ic="activity">02 — Develop</span>
           <h4>Build skills daily</h4>
           <p>Scan, summarise, play and practise — small sessions that add up.</p>
           <div class="path-tools">
-            <button class="tool-chip" onclick="navigate('study')">Study Tools</button>
-            <button class="tool-chip" onclick="navigate('missions')">Missions</button>
+            <button class="tool-chip" data-ic="book" onclick="navigate('study')">Study Tools</button>
+            <button class="tool-chip" data-ic="flag" onclick="navigate('missions')">Missions</button>
           </div>
         </li>
         <li class="path-step" data-step="succeed">
-          <span class="path-num">03 — Succeed</span>
+          <span class="path-num" data-ic="trophy">03 — Succeed</span>
           <h4>Plan your next step</h4>
           <p>Turn progress into exam strategy, streams and long-term goals.</p>
           <div class="path-tools">
-            <button class="tool-chip" onclick="navigate('exam-prep')">Exam Prep</button>
-            <button class="tool-chip" onclick="navigate('profile-builder')">Profile Builder</button>
+            <button class="tool-chip" data-ic="target" onclick="navigate('exam-prep')">Exam Prep</button>
+            <button class="tool-chip" data-ic="chart" onclick="navigate('profile-builder')">Profile Builder</button>
           </div>
         </li>
       </ol>
     </section>
 
     <section>
-      <div class="runhead">Start here</div>
-      <div id="homeQuickActions" class="index mt-2"></div>
-    </section>
-
-    <section>
       <div class="runhead">All tools <span class="rh-count" id="homeToolCount"></span></div>
-      <div id="homeAllCards" class="index mt-2"></div>
+      <div id="homeAllCards" class="tile-grid mt-2"></div>
     </section>
 
-    <p id="homeTip" class="foot-note"></p>
+    <p id="homeTip" class="foot-note tip-line"></p>
   </div>
 </div>
 
@@ -197,6 +202,7 @@ try{if(localStorage.getItem('scope_display_mode')==='portrait')document.document
     <p class="page-lead">A conversation, kept as a transcript. Pick a mode, ask anything — science, careers, studies.</p>
     <div id="chatModes" class="chat-modes" role="tablist" aria-label="Tutor modes"></div>
     <div id="chatEmpty" class="empty-state">
+      <span class="tile tile--lg tile--pine" data-ic="chat" data-ic-size="26" aria-hidden="true"></span>
       <span class="es-kicker">No messages yet</span>
       <p>Ask your first question, or start with one of these:</p>
       <div class="es-list">
@@ -230,7 +236,7 @@ try{if(localStorage.getItem('scope_display_mode')==='portrait')document.document
   <div class="page-inner">
     <div class="page-header"><h1>Exam Prep</h1></div>
     <p class="page-lead">Prepare with purpose: test yourself, know your profile, and read what others have learned.</p>
-    <div id="examsTools" class="index"></div>
+    <div id="examsTools" class="tile-grid mt-2"></div>
   </div>
 </div>
 
@@ -241,15 +247,15 @@ try{if(localStorage.getItem('scope_display_mode')==='portrait')document.document
     <p class="page-lead">Everything Scope can do, grouped by what you are trying to do.</p>
     <section>
       <div class="group-head">Study — 11 tools</div>
-      <div id="moreStudy" class="index"></div>
+      <div id="moreStudy" class="tile-grid mt-2"></div>
     </section>
     <section>
       <div class="group-head">Exams &amp; career — 4 tools</div>
-      <div id="moreExams" class="index"></div>
+      <div id="moreExams" class="tile-grid mt-2"></div>
     </section>
     <section>
       <div class="group-head">People &amp; wellbeing — 3 tools</div>
-      <div id="moreWellbeing" class="index"></div>
+      <div id="moreWellbeing" class="tile-grid mt-2"></div>
     </section>
   </div>
 </div>

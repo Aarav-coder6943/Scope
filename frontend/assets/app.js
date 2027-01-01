@@ -172,6 +172,22 @@ function indexRow(i, title, opts={}){
     <span class="index-body"><span class="index-title">${esc(title)}</span>${desc}</span>
     ${meta}${arrowIc()}</button>`;
 }
+// ---- Visual navigation: tool tiles, hero tiles, tints ----
+// Group colour: study = amber (seeing/doing), exams = pine (focus), more = sage (wellbeing).
+const GROUP_TINT = { study:'amber', exams:'pine', more:'sage' };
+function tintFor(group){ return GROUP_TINT[group] || 'ink'; }
+function tileDelay(i){ return Math.min(i * 35, 420); }
+// Feature tile: tinted icon chip + title + description. `solid` uses the
+// full-strength tile colour (shortcut row); otherwise the soft group tint.
+function toolTile(icon, title, desc, href, tint, delayMs, solid, lg){
+  const tileCls = solid ? `tile--${tint}` : `tile--t-${tint}`;
+  return `<button class="tool-tile anim-rise${lg?' is-lg':''}" style="animation-delay:${delayMs}ms" onclick="navigate('${href}')" aria-label="${esc(title)}">
+    <span class="tile ${tileCls}" aria-hidden="true">${ic(icon, 20)}</span>
+    <span class="tt-body"><span class="tt-title">${esc(title)}</span><span class="tt-desc">${esc(desc || '')}</span></span>
+    <span class="tt-arrow" aria-hidden="true">${ic('chevron', 14)}</span>
+  </button>`;
+}
+
 // Document sheet for AI results: kicker + title + ruled sections.
 function sheet(kicker, title, metaHtml, sections){
   return `<div class="sheet fade-up">
@@ -256,7 +272,34 @@ async function initSession(){
 async function ensureSession(){if(!sessionId)await initSession();return sessionId;}
 
 // ============ HOME ============
-function initApp(){renderHome();renderStudyTools();renderExamsTools();renderMoreTools();renderStaticPages()}
+// Decorate static markup once: icons in path chips/numbers, chat empty tile.
+function decorateStaticIcons(){
+  document.querySelectorAll('[data-ic]').forEach(el=>{
+    if(el.dataset.icDone)return;
+    el.dataset.icDone='1';
+    el.insertAdjacentHTML('afterbegin', ic(el.dataset.ic, +(el.dataset.icSize||15)));
+  });
+}
+// Coloured icon box beside every page title — each page gets its identity.
+const PAGE_HEADER_ICONS={
+  'page-study':['book','pine'], 'page-exams':['target','amber'], 'page-more':['grid','ink'],
+  'page-chat':['chat','pine'], 'page-scan-textbook':['camera','amber'], 'page-scan-object':['search','pine'],
+  'page-chapter-summary':['file','amber'], 'page-class-summary':['mic','sage'], 'page-story':['bookOpen','ink'],
+  'page-missions':['flag','amber'], 'page-games':['gamepad','brick'], 'page-translation':['globe','pine'],
+  'page-english':['pen','ink'], 'page-psychometric-test':['brain','pine'], 'page-study-plans':['calendar','pine'],
+  'page-homework-help':['pencil','amber'], 'page-exam-prep':['target','brick'], 'page-resources':['bookmark','sage'],
+  'page-profile-builder':['chart','pine'], 'page-wellness':['heart','brick'], 'page-parent-reports':['chart','sage'],
+  'page-teacher-dashboard':['users','ink'],
+};
+function decoratePageHeaders(){
+  for(const [pid,[name,v]] of Object.entries(PAGE_HEADER_ICONS)){
+    const h=document.querySelector('#'+pid+' .page-header h1');
+    if(!h)continue;
+    if(h.previousElementSibling && h.previousElementSibling.classList.contains('icon-box'))continue;
+    h.insertAdjacentHTML('beforebegin', `<span class="icon-box icon-box--${v}" aria-hidden="true">${ic(name,19)}</span>`);
+  }
+}
+function initApp(){decorateStaticIcons();decoratePageHeaders();renderHome();renderStudyTools();renderExamsTools();renderMoreTools();renderStaticPages()}
 
 async function renderHome(){
   const sid=await ensureSession();
@@ -264,34 +307,59 @@ async function renderHome(){
   try{const p=await api('/api/session/'+sid+'/progress');xp=p.xp;badges=(p.achievements||[]).length}catch{}
   const nickname=userProfile?.nickname||'Explorer';
   const phrase=ENCOURAGING[Math.floor(Math.random()*ENCOURAGING.length)];
-  const tip=TIPS[Math.floor(Math.random()*TIPS.length)];
+  let tip=TIPS[Math.floor(Math.random()*TIPS.length)].replace(/^(Did you know\?\s*|Tip:\s*|Pro tip:\s*|Remember:\s*|Fun fact:\s*)/i,'');
+  tip=tip.charAt(0).toUpperCase()+tip.slice(1);
   const today=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+  // Masthead: identity tile, greeting, live stat chips, mono readout.
   document.getElementById('homeHeader').innerHTML=`
     <div class="masthead-kicker"><span>Scope · Student edition</span><span>${esc(today)}</span></div>
-    <h1>Welcome back, ${esc(nickname)}.</h1>
-    <p class="masthead-sub">${esc(phrase)}</p>
+    <div class="masthead-main">
+      <span class="tile tile--pine tile--lg" aria-hidden="true">${ic('compass',26)}</span>
+      <div class="mh-copy">
+        <h1>Welcome back, ${esc(nickname)}.</h1>
+        <p class="masthead-sub">${esc(phrase)}</p>
+      </div>
+      <div class="masthead-stats">
+        <span class="stat stat--amber">${ic('trophy',13)}${xp} XP</span>
+        <span class="stat stat--sage">${ic('award',13)}${badges} badges</span>
+      </div>
+    </div>
     <div class="masthead-readout">
       <span>Class <b>${esc(String(userProfile?.class||''))}</b></span><span class="ro-sep">/</span>
       <span>${esc(userProfile?.location||'')}</span><span class="ro-sep">/</span>
-      <span>${esc(String(userProfile?.curriculum||'').toUpperCase())}</span><span class="ro-sep">/</span>
-      <span><b>${xp}</b> XP</span><span class="ro-sep">/</span>
-      <span><b>${badges}</b> badges</span>
+      <span>${esc(String(userProfile?.curriculum||'').toUpperCase())}</span>
     </div>`;
+  // Hero pair: the tutor and the scanner — the two primary ways into SCOPE.
+  document.getElementById('homeHero').innerHTML=`
+    <button class="hero-tile hero-tile--pine anim-rise" style="animation-delay:.05s" onclick="navigate('chat')">
+      <span class="ht-ghost" aria-hidden="true">${ic('chat',122,'#ffffff')}</span>
+      <span class="ht-kicker"><span class="ht-dot"></span>8 modes · streams live</span>
+      <span class="ht-copy">
+        <span class="ht-row"><h3>Ask the Tutor</h3><span class="ht-arrow" aria-hidden="true">${ic('arrowRight',15)}</span></span>
+        <p>Stuck on a problem? Ask in your own words — science, careers or studies — and get a clear answer.</p>
+      </span>
+    </button>
+    <button class="hero-tile hero-tile--amber hero-tile--scan anim-rise" style="animation-delay:.14s" onclick="navigate('scan-textbook')">
+      <span class="ht-ghost" aria-hidden="true">${ic('camera',122,'#ffffff')}</span>
+      <span class="ht-kicker"><span class="ht-dot"></span>Camera or upload</span>
+      <span class="ht-copy">
+        <span class="ht-row"><h3>Scan a Textbook</h3><span class="ht-arrow" aria-hidden="true">${ic('arrowRight',15)}</span></span>
+        <p>Fill the frame with any page — get the topic, concepts, definitions and likely exam questions.</p>
+      </span>
+    </button>`;
+  // Shortcuts: four frequently used destinations, solid tiles for punch.
   const qa=[
-    {icon:'brain',label:'Psychometric Test',desc:'Discover your strengths and fit',href:'psychometric-test'},
-    {icon:'camera',label:'Scan Textbook',desc:'Turn a page into concepts',href:'scan-textbook'},
-    {icon:'calendar',label:'Study Plans',desc:'A schedule built around your goal',href:'study-plans'},
-    {icon:'chat',label:'AI Tutor',desc:'Ask anything, any time',href:'chat'},
+    {icon:'brain',label:'Psychometric Test',desc:'Discover your strengths and fit',href:'psychometric-test',tint:'pine'},
+    {icon:'calendar',label:'Study Plans',desc:'A schedule built around your goal',href:'study-plans',tint:'amber'},
+    {icon:'target',label:'Exam Prep',desc:'Practice questions and strategy',href:'exam-prep',tint:'sage'},
+    {icon:'grid',label:'All Tools',desc:'Everything Scope can do',href:'more',tint:'ink'},
   ];
-  document.getElementById('homeQuickActions').innerHTML=qa.map((a,i)=>indexRow(i,a.label,{icon:a.icon,desc:a.desc,href:a.href})).join('');
+  document.getElementById('homeQuickActions').innerHTML=qa.map((a,i)=>
+    toolTile(a.icon,a.label,a.desc,a.href,a.tint,tileDelay(i),true,true)).join('');
   document.getElementById('homeToolCount').textContent=String(ALL_TOOLS.length).padStart(2,'0');
   document.getElementById('homeAllCards').innerHTML=ALL_TOOLS.map((t,i)=>
-    `<button class="index-row is-compact" onclick="navigate('${t.id}')">
-      <span class="index-num">${String(i+1).padStart(2,'0')}</span>
-      <span class="index-body"><span class="index-title">${esc(t.title)}</span></span>
-      <span class="index-meta">${esc(t.group==='study'?'Study':t.group==='exams'?'Exams':'More')}</span>
-      ${arrowIc()}</button>`).join('');
-  document.getElementById('homeTip').innerHTML=`<span class="fn-mark">Did you know</span><span>${esc(tip)}</span>`;
+    toolTile(t.icon,t.title,t.desc,t.id,tintFor(t.group),tileDelay(i+4))).join('');
+  document.getElementById('homeTip').innerHTML=`<span class="tile tile--sm tile--amber" aria-hidden="true">${ic('lightbulb',15)}</span><span><span class="tip-mark">Did you know</span>${esc(tip)}</span>`;
 }
 
 function renderStudyTools(){
@@ -312,25 +380,25 @@ function renderStudyTools(){
 function renderExamsTools(){
   const tools=ALL_TOOLS.filter(t=>t.group==='exams');
   document.getElementById('examsTools').innerHTML=tools.map((t,i)=>
-    indexRow(i,t.title,{icon:t.icon,desc:t.desc,href:t.id})).join('');
+    toolTile(t.icon,t.title,t.desc,t.id,tintFor(t.group),tileDelay(i))).join('');
 }
 function renderMoreTools(){
   const groups=[['study','moreStudy'],['exams','moreExams'],['more','moreWellbeing']];
   groups.forEach(([g,id])=>{
     const el=document.getElementById(id);if(!el)return;
     const tools=ALL_TOOLS.filter(t=>t.group===g);
-    el.innerHTML=tools.map((t,i)=>indexRow(i,t.title,{icon:t.icon,desc:t.desc,href:t.id})).join('');
+    el.innerHTML=tools.map((t,i)=>toolTile(t.icon,t.title,t.desc,t.id,tintFor(g),tileDelay(i))).join('');
   });
 }
 
 function renderStaticPages(){
   document.getElementById('examPrepActions').innerHTML=`
     <button onclick="quickExamQuestion('Generate 5 practice questions for my current topic')" class="index-row">
-      <span class="index-num">01</span><span class="icon-box is-sm">${ic('pen',16)}</span>
+      <span class="index-num">01</span><span class="icon-box is-sm icon-box--amber">${ic('pen',16)}</span>
       <span class="index-body"><span class="index-title">Practice Questions</span><span class="index-desc">Generate questions on any topic</span></span>${arrowIc()}
     </button>
     <button onclick="navigate('chat')" class="index-row">
-      <span class="index-num">02</span><span class="icon-box is-sm">${ic('chat',16)}</span>
+      <span class="index-num">02</span><span class="icon-box is-sm icon-box--pine">${ic('chat',16)}</span>
       <span class="index-body"><span class="index-title">Chat with the AI Tutor</span><span class="index-desc">Get instant help with any subject</span></span>${arrowIc()}
     </button>`;
 }
